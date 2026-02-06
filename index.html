@@ -377,7 +377,7 @@
                 <div class="tab active" data-tab="calculator-tab">计算分析</div>
                 <div class="tab" data-tab="stock-list-tab">股票列表</div>
                 <div class="tab" data-tab="chart-tab">图表分析</div>
-                <div class="tab" data-tab="history-tab">历史记录</div> <!-- 新增历史记录标签 -->
+                <div class="tab" data-tab="history-tab">历史记录</div>
             </div>
 
             <!-- 计算器标签内容 -->
@@ -525,7 +525,7 @@
                 </div>
             </div>
 
-            <!-- 历史记录标签内容（新增） -->
+            <!-- 历史记录标签内容 -->
             <div id="history-tab" class="tab-content">
                 <div class="form-group">
                     <label>历史分析记录</label>
@@ -656,7 +656,7 @@
             }
         }
 
-        // 历史记录管理器（新增）
+        // 历史记录管理器
         class HistoryManager {
             constructor() {
                 this.history = JSON.parse(localStorage.getItem('stockAnalysisHistory')) || [];
@@ -670,8 +670,7 @@
                     timestamp: new Date().toISOString(),
                     ...record 
                 };
-                this.history.unshift(newRecord); // 最新的记录放在最前面
-                // 最多保存100条记录
+                this.history.unshift(newRecord);
                 if (this.history.length > 100) {
                     this.history = this.history.slice(0, 100);
                 }
@@ -767,7 +766,7 @@
                 } else if (type === 'bar') {
                     this.chart.config.type = 'bar';
                 } else if (type === 'candle') {
-                    this.chart.config.type = 'bar'; // 简化：用柱状图模拟蜡烛图
+                    this.chart.config.type = 'bar';
                 }
                 this.chart.update();
             }
@@ -778,58 +777,82 @@
             }
         }
 
-        // 股票行情API工具类（新增）
+        // ========== 优化后的股票行情API调用类 ==========
         class StockApiService {
             constructor() {
-                this.baseUrl = 'https://finance.sina.com.cn/stock/';
+                // API基础地址（熊大财经，无需认证）
+                this.apiUrl = 'https://api.doctorxiong.club/v1/stock';
+                // 缓存数据，避免频繁调用API（5分钟有效期）
+                this.cache = {};
+                this.cacheExpire = 5 * 60 * 1000; // 5分钟
             }
 
-            // 获取股票最新价格（使用雪球API，需处理跨域，这里提供备用方案）
+            // 格式化股票代码（补全市场后缀）
+            formatStockCode(code) {
+                if (!code) return '';
+                // 移除可能的后缀
+                code = code.replace(/\.(SH|SZ)$/i, '');
+                
+                // 自动补全市场后缀
+                if (code.startsWith('6')) return `${code}.SH`; // 沪市
+                if (code.startsWith('0') || code.startsWith('3')) return `${code}.SZ`; // 深市
+                return code;
+            }
+
+            // 获取股票最新价格（核心方法）
             async fetchStockPrice(code) {
                 try {
-                    // 处理股票代码格式
-                    let stockCode = code;
-                    if (!stockCode.includes('.')) {
-                        // 沪深市场代码处理
-                        if (stockCode.startsWith('6')) {
-                            stockCode = `${stockCode}.SH`;
-                        } else if (stockCode.startsWith('0') || stockCode.startsWith('3')) {
-                            stockCode = `${stockCode}.SZ`;
-                        }
-                    }
-
-                    // 方案1：使用公开的股票数据接口（备用）
-                    const response = await axios.get(`https://api.doctorxiong.club/v1/stock?code=${code}`);
-                    if (response.data && response.data.data) {
-                        const stockData = response.data.data;
-                        return {
-                            name: stockData.name,
-                            open: stockData.open,
-                            high: stockData.high,
-                            low: stockData.low,
-                            close: stockData.current,
-                            preClose: stockData.preClose
-                        };
-                    }
-
-                    // 方案2：雪球API（备用，可能需要代理）
-                    // const response = await axios.get(`${this.baseUrl}`, {
-                    //     params: {
-                    //         symbol: stockCode,
-                    //         period: 'day',
-                    //         type: 'before',
-                    //         count: 1,
-                    //         indicator: 'kline,pe,pb,ps,pcf,market_capital,agt,ggt,balance'
-                    //     },
-                    //     headers: {
-                    //         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-                    //     }
-                    // });
+                    // 1. 校验股票代码
+                    if (!code) throw new Error('请输入股票代码');
+                    const cleanCode = code.trim();
                     
-                    return null;
+                    // 2. 检查缓存
+                    const cacheKey = cleanCode;
+                    if (this.cache[cacheKey] && Date.now() - this.cache[cacheKey].timestamp < this.cacheExpire) {
+                        console.log('使用缓存数据:', this.cache[cacheKey].data);
+                        return this.cache[cacheKey].data;
+                    }
+                    
+                    // 3. 发送GET请求到API
+                    const response = await axios.get(this.apiUrl, {
+                        params: { code: cleanCode },
+                        timeout: 8000 // 设置8秒超时
+                    });
+
+                    // 4. 解析返回数据
+                    if (response.data && response.data.code === 200 && response.data.data) {
+                        const stockData = response.data.data;
+                        const result = {
+                            name: stockData.name || '',       // 股票名称
+                            open: stockData.open || 0,       // 开盘价
+                            high: stockData.high || 0,       // 最高价
+                            low: stockData.low || 0,         // 最低价
+                            close: stockData.current || 0,   // 当前价（收盘价）
+                            preClose: stockData.preClose || 0 // 昨收价
+                        };
+                        
+                        // 5. 存入缓存
+                        this.cache[cacheKey] = {
+                            timestamp: Date.now(),
+                            data: result
+                        };
+                        
+                        return result;
+                    } else {
+                        throw new Error('未获取到股票数据，请检查股票代码是否正确');
+                    }
                 } catch (error) {
-                    console.error('获取股票价格失败:', error);
-                    throw new Error('获取股票价格失败，请检查网络或股票代码是否正确');
+                    console.error('API调用失败:', error);
+                    // 统一抛出友好错误
+                    if (error.code === 'ECONNABORTED') {
+                        throw new Error('请求超时，请检查网络连接');
+                    } else if (error.response && error.response.status === 404) {
+                        throw new Error('API地址不存在，请检查配置');
+                    } else if (error.response && error.response.status === 500) {
+                        throw new Error('服务器错误，请稍后再试');
+                    } else {
+                        throw new Error(error.message || '获取股票价格失败，请检查代码或网络');
+                    }
                 }
             }
         }
@@ -839,15 +862,15 @@
             constructor() {
                 this.stockManager = new StockManager();
                 this.chartManager = new ChartManager();
-                this.historyManager = new HistoryManager(); // 初始化历史记录管理器
-                this.stockApiService = new StockApiService(); // 初始化API服务
+                this.historyManager = new HistoryManager();
+                this.stockApiService = new StockApiService(); // 初始化优化后的API服务
                 this.currentCalculations = null;
                 this.bindEvents();
                 this.updateWeightDisplay();
                 this.loadLastSelectedStock();
                 this.setupKeyboardShortcuts();
                 this.updateLastUpdated();
-                this.renderHistoryList(); // 渲染历史记录
+                this.renderHistoryList();
             }
 
             calculate() {
@@ -901,7 +924,7 @@
                 // 更新图表
                 this.chartManager.updateChartData([s2, s1, weightedPP, weightedR1, weightedR2]);
 
-                // 保存到历史记录（新增）
+                // 保存到历史记录
                 this.saveToHistory({
                     stockName,
                     stockCode,
@@ -918,7 +941,7 @@
                 this.renderHistoryList();
             }
 
-            // 保存到历史记录（新增）
+            // 保存到历史记录
             saveToHistory(record) {
                 this.historyManager.addHistory(record);
             }
@@ -942,17 +965,14 @@
                     tab.addEventListener('click', () => {
                         const tabId = tab.getAttribute('data-tab');
                         
-                        // 移除所有标签的active类
                         document.querySelectorAll('.tab').forEach(t => {
                             t.classList.remove('active');
                         });
                         
-                        // 隐藏所有内容
                         document.querySelectorAll('.tab-content').forEach(content => {
                             content.classList.remove('active');
                         });
                         
-                        // 激活当前标签
                         tab.classList.add('active');
                         document.getElementById(tabId).classList.add('active');
                     });
@@ -1039,7 +1059,6 @@
                     this.hideModal('add-stock-modal');
                     this.showAlert('股票添加成功!', 'success');
                     
-                    // 重置表单
                     document.getElementById('add-stock-form').reset();
                 });
                 
@@ -1052,46 +1071,48 @@
                 // 帮助按钮
                 document.getElementById("help-btn").addEventListener("click", () => this.showHelpModal());
 
-                // 获取股票价格按钮（新增）
+                // ========== 优化后的获取股票价格按钮事件 ==========
                 document.getElementById("fetch-price-btn").addEventListener("click", async () => {
                     const code = document.getElementById("stock-code").value.trim();
+                    const btn = document.getElementById("fetch-price-btn");
+                    const originalText = btn.innerHTML;
+
+                    // 1. 前置校验
                     if (!code) {
                         this.showAlert('请输入股票代码', 'warning');
                         return;
                     }
 
-                    // 显示加载状态
-                    const btn = document.getElementById("fetch-price-btn");
-                    const originalText = btn.innerHTML;
+                    // 2. 显示加载状态
                     btn.innerHTML = '<span class="loading"></span> 加载中...';
                     btn.disabled = true;
 
                     try {
-                        // 调用API获取价格
+                        // 3. 调用优化后的API服务
                         const priceData = await this.stockApiService.fetchStockPrice(code);
-                        if (priceData) {
-                            // 填充数据
-                            document.getElementById("stock-name").value = priceData.name || '';
-                            document.getElementById("open-price").value = priceData.open || '';
-                            document.getElementById("high-price").value = priceData.high || '';
-                            document.getElementById("low-price").value = priceData.low || '';
-                            document.getElementById("close-price").value = priceData.close || '';
-                            
-                            this.showAlert('股票价格获取成功', 'success');
-                            this.calculate(); // 自动计算
-                        } else {
-                            this.showAlert('未获取到股票数据', 'warning');
-                        }
+
+                        // 4. 填充数据到表单
+                        document.getElementById("stock-name").value = priceData.name || '';
+                        document.getElementById("open-price").value = priceData.open || '';
+                        document.getElementById("high-price").value = priceData.high || '';
+                        document.getElementById("low-price").value = priceData.low || '';
+                        document.getElementById("close-price").value = priceData.close || '';
+
+                        // 5. 提示成功并自动计算
+                        this.showAlert(`成功获取 ${priceData.name || code} 的最新行情`, 'success');
+                        this.calculate(); // 触发支撑阻力计算
+
                     } catch (error) {
+                        // 6. 错误提示
                         this.showAlert(error.message, 'error');
                     } finally {
-                        // 恢复按钮状态
+                        // 7. 恢复按钮状态（无论成功/失败都执行）
                         btn.innerHTML = originalText;
                         btn.disabled = false;
                     }
                 });
 
-                // 清空历史记录按钮（新增）
+                // 清空历史记录按钮
                 document.getElementById("clear-history-btn").addEventListener("click", () => {
                     if (confirm('确定要清空所有历史记录吗？此操作不可恢复')) {
                         this.historyManager.clearHistory();
@@ -1100,7 +1121,7 @@
                     }
                 });
 
-                // 导出历史记录按钮（新增）
+                // 导出历史记录按钮
                 document.getElementById("export-history-btn").addEventListener("click", () => {
                     this.historyManager.exportHistory();
                     this.showAlert('历史记录导出成功', 'success');
@@ -1116,7 +1137,7 @@
                 });
             }
 
-            // 渲染历史记录列表（新增）
+            // 渲染历史记录列表
             renderHistoryList() {
                 const container = document.getElementById('history-list-container');
                 const history = this.historyManager.getAllHistory();
@@ -1128,7 +1149,6 @@
 
                 container.innerHTML = '';
                 history.forEach(record => {
-                    // 格式化时间
                     const date = new Date(record.timestamp);
                     const formattedTime = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
                     
@@ -1160,7 +1180,6 @@
                         const id = parseInt(e.target.closest('.load-history-btn').dataset.id);
                         const record = this.historyManager.getHistoryById(id);
                         if (record) {
-                            // 填充数据到表单
                             document.getElementById("stock-name").value = record.stockName || '';
                             document.getElementById("stock-code").value = record.stockCode || '';
                             document.getElementById("open-price").value = record.prices.open || '';
@@ -1172,11 +1191,9 @@
                             document.getElementById("weight-c").value = record.weights.c || 1;
                             document.getElementById("weight-d").value = record.weights.d || 1;
                             
-                            // 更新显示
                             this.updateWeightDisplay();
                             this.calculate();
                             
-                            // 切换到计算分析标签
                             document.querySelector('.tab[data-tab="calculator-tab"]').click();
                             
                             this.showAlert('历史记录加载成功', 'success');
@@ -1198,20 +1215,16 @@
             }
             
             showAddStockModal() {
-                // 重置表单
                 document.getElementById('add-stock-form').reset();
                 
-                // 设置默认值
                 document.getElementById('new-open-price').value = document.getElementById('open-price').value;
                 document.getElementById('new-high-price').value = document.getElementById('high-price').value;
                 document.getElementById('new-low-price').value = document.getElementById('low-price').value;
                 document.getElementById('new-close-price').value = document.getElementById('close-price').value;
                 
-                // 恢复模态框标题和提交按钮
                 document.querySelector('#add-stock-modal .modal-title').innerHTML = '<i class="fas fa-plus-circle"></i> 添加新股票';
                 document.querySelector('#add-stock-modal button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> 保存股票';
                 
-                // 显示模态框
                 document.getElementById('add-stock-modal').classList.add('active');
             }
             
@@ -1240,19 +1253,15 @@
                 const low = parseFloat(document.getElementById("low-price").value) || 0;
                 const close = parseFloat(document.getElementById("close-price").value) || 0;
                 
-                // 简单智能算法：根据价格波动调整权重
                 const range = high - low;
                 const volatility = range / close;
                 
-                // 高波动时更依赖标准方法和德马克方法
                 if (volatility > 0.05) {
-                    document.getElementById("weight-a").value = 1.5; // 标准方法
-                    document.getElementById("weight-b").value = 0.8; // 伍迪方法
-                    document.getElementById("weight-c").value = 1.2; // 包含开盘
-                    document.getElementById("weight-d").value = 1.5; // 德马克方法
-                } 
-                // 低波动时更依赖包含开盘的方法
-                else {
+                    document.getElementById("weight-a").value = 1.5;
+                    document.getElementById("weight-b").value = 0.8;
+                    document.getElementById("weight-c").value = 1.2;
+                    document.getElementById("weight-d").value = 1.5;
+                } else {
                     document.getElementById("weight-a").value = 1.0;
                     document.getElementById("weight-b").value = 0.8;
                     document.getElementById("weight-c").value = 1.5;
@@ -1295,7 +1304,6 @@
                         console.error('加载配置失败:', e);
                     }
                 } else {
-                    // 如果没有保存的配置，选择第一只股票
                     if (this.stockManager.stocks.length > 0) {
                         this.selectStock(this.stockManager.stocks[0].id);
                     }
@@ -1341,7 +1349,6 @@
             }
             
             showAlert(message, type) {
-                // 移除现有的提示
                 const existingAlert = document.querySelector('.alert');
                 if (existingAlert) {
                     existingAlert.remove();
@@ -1350,7 +1357,6 @@
                 const alert = document.createElement('div');
                 alert.className = `alert alert-${type}`;
                 
-                // 设置图标
                 let icon = 'info-circle';
                 if (type === 'success') icon = 'check-circle';
                 else if (type === 'warning') icon = 'exclamation-circle';
@@ -1360,7 +1366,6 @@
                 
                 document.querySelector('.main-content').insertBefore(alert, document.querySelector('.main-content').firstChild);
                 
-                // 3秒后自动移除
                 setTimeout(() => {
                     if (alert.parentNode) {
                         alert.remove();
@@ -1386,25 +1391,21 @@
             
             setupKeyboardShortcuts() {
                 document.addEventListener('keydown', (e) => {
-                    // Ctrl+S 保存
                     if (e.ctrlKey && e.key === 's') {
                         e.preventDefault();
                         this.saveConfiguration();
                     }
                     
-                    // Ctrl+E 导出
                     if (e.ctrlKey && e.key === 'e') {
                         e.preventDefault();
                         this.exportData();
                     }
                     
-                    // Ctrl+F 聚焦搜索
                     if (e.ctrlKey && e.key === 'f') {
                         e.preventDefault();
                         document.getElementById('stock-search').focus();
                     }
                     
-                    // F1 帮助
                     if (e.key === 'F1') {
                         e.preventDefault();
                         this.showHelpModal();
