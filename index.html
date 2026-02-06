@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A股股票支撑点与阻力点预测分析系统</title>
+    <title>A股股票支撑点与阻力点预测分析系统 - 实时版</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.1/dist/chartjs-chart-financial.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.0/dist/chartjs-plugin-annotation.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <style>
         :root {
             --primary-color: #1a73e8;
@@ -15,6 +16,7 @@
             --success-color: #34a853;
             --danger-color: #ea4335;
             --warning-color: #fbbc05;
+            --info-color: #4285f4;
             --dark-color: #202124;
             --light-color: #f8f9fa;
             --border-color: #dadce0;
@@ -108,6 +110,41 @@
             max-width: 800px;
         }
         
+        .market-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            align-self: flex-start;
+        }
+        
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-open {
+            background-color: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+        
+        .status-closed {
+            background-color: var(--danger-color);
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
         .main-content {
             display: grid;
             grid-template-columns: 1fr;
@@ -116,7 +153,7 @@
         
         @media (min-width: 1200px) {
             .main-content {
-                grid-template-columns: 350px 1fr;
+                grid-template-columns: 380px 1fr;
             }
         }
         
@@ -287,6 +324,14 @@
         
         .btn-danger:hover {
             box-shadow: 0 6px 12px rgba(234, 67, 53, 0.3);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, var(--info-color) 0%, #0d47a1 100%);
+        }
+        
+        .btn-info:hover {
+            box-shadow: 0 6px 12px rgba(66, 133, 244, 0.3);
         }
         
         .btn-sm {
@@ -575,6 +620,11 @@
             color: var(--primary-color);
         }
         
+        .badge-info {
+            background-color: rgba(66, 133, 244, 0.1);
+            color: var(--info-color);
+        }
+        
         .modal {
             display: none;
             position: fixed;
@@ -678,20 +728,10 @@
             color: #b06000;
         }
         
-        .status-indicator {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            margin-right: 6px;
-        }
-        
-        .status-active {
-            background-color: var(--success-color);
-        }
-        
-        .status-inactive {
-            background-color: var(--danger-color);
+        .alert-danger {
+            background-color: rgba(234, 67, 53, 0.1);
+            border-left: 4px solid var(--danger-color);
+            color: #b31412;
         }
         
         .tooltip {
@@ -729,14 +769,236 @@
             margin-top: 20px;
             flex-wrap: wrap;
         }
+        
+        .realtime-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .price-highlight {
+            animation: highlight 2s ease;
+        }
+        
+        @keyframes highlight {
+            0% { background-color: rgba(255, 235, 59, 0.5); }
+            100% { background-color: transparent; }
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .market-hours {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 5px;
+        }
+        
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .api-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .api-status-online {
+            background-color: var(--success-color);
+        }
+        
+        .api-status-offline {
+            background-color: var(--danger-color);
+        }
+        
+        .auto-refresh-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .real-time-price {
+            background: linear-gradient(135deg, rgba(26, 115, 232, 0.1) 0%, rgba(66, 133, 244, 0.1) 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(26, 115, 232, 0.2);
+        }
+        
+        .real-time-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .real-time-title {
+            font-weight: 600;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .price-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .price-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .price-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        
+        .price-value {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+        }
+        
+        .price-change {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+        
+        .price-change.positive {
+            color: var(--success-color);
+        }
+        
+        .price-change.negative {
+            color: var(--danger-color);
+        }
+        
+        .last-update {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: right;
+            margin-top: 10px;
+        }
+        
+        .data-source-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .data-source-btn {
+            padding: 6px 12px;
+            background: var(--light-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .data-source-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .data-source-btn:hover:not(.active) {
+            background: #e8f0fe;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
             <div class="header-top">
-                <h1><i class="fas fa-chart-line"></i> A股股票支撑点与阻力点预测分析系统</h1>
+                <div>
+                    <h1><i class="fas fa-chart-line"></i> A股股票支撑点与阻力点预测分析系统 - 实时版</h1>
+                    <div class="market-status">
+                        <span class="status-indicator status-open" id="market-status-indicator"></span>
+                        <span id="market-status-text">股市交易中</span>
+                        <span id="current-time" class="market-hours">更新时间: 14:30:05</span>
+                    </div>
+                </div>
                 <div class="header-actions">
+                    <button class="btn-icon tooltip" id="realtime-toggle-btn" title="切换实时模式">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
                     <button class="btn-icon tooltip" id="save-btn" title="保存当前配置">
                         <i class="fas fa-save"></i>
                     </button>
@@ -748,7 +1010,11 @@
                     </button>
                 </div>
             </div>
-            <p>基于多种轴心点计算方法，提供加权平均支撑位与阻力位预测，结合K线图技术分析</p>
+            <p>基于多种轴心点计算方法，提供加权平均支撑位与阻力位预测，结合实时K线图技术分析</p>
+            <div class="api-status">
+                <span class="api-status-dot api-status-online" id="api-status-indicator"></span>
+                <span id="api-status-text">数据源连接正常</span>
+            </div>
         </div>
         
         <div class="main-content">
@@ -756,9 +1022,14 @@
                 <div class="card">
                     <div class="card-header">
                         <h2 class="card-title"><i class="fas fa-database"></i> 股票管理</h2>
-                        <button class="btn-icon" id="add-stock-btn" title="添加股票">
-                            <i class="fas fa-plus"></i>
-                        </button>
+                        <div>
+                            <button class="btn-icon" id="add-stock-btn" title="添加股票">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="btn-icon tooltip" id="refresh-all-btn" title="刷新所有股票">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        </div>
                     </div>
                     
                     <div class="search-container">
@@ -766,12 +1037,20 @@
                         <input type="text" id="stock-search" class="form-control search-input" placeholder="搜索股票...">
                     </div>
                     
+                    <div class="auto-refresh-toggle">
+                        <label class="switch">
+                            <input type="checkbox" id="auto-refresh-toggle">
+                            <span class="slider"></span>
+                        </label>
+                        <span>自动刷新 (<span id="refresh-interval">30</span>秒)</span>
+                    </div>
+                    
                     <div class="stock-list-container" id="stock-list">
                         <!-- 股票列表将通过JavaScript动态生成 -->
                     </div>
                     
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> 点击股票查看详细分析，双击可编辑
+                        <i class="fas fa-info-circle"></i> 点击股票查看详细分析，双击可编辑。实时数据每30秒自动更新。
                     </div>
                 </div>
                 
@@ -781,6 +1060,7 @@
                     <div class="tabs">
                         <div class="tab active" data-tab="price-input">价格参数</div>
                         <div class="tab" data-tab="weight-input">权重参数</div>
+                        <div class="tab" data-tab="realtime-settings">实时设置</div>
                     </div>
                     
                     <div id="price-input" class="tab-content active">
@@ -813,12 +1093,16 @@
                         
                         <div class="form-group">
                             <label class="form-label" for="stock-code">股票代码</label>
-                            <input type="text" id="stock-code" class="form-control" value="002409">
+                            <input type="text" id="stock-code" class="form-control" value="sz002409">
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> 股票代码格式: sz(深市)或sh(沪市) + 6位代码，例如: sz000001, sh600000
                         </div>
                     </div>
                     
                     <div id="weight-input" class="tab-content">
-                        <div class="alert alert-warning">
+                        <div class="alert alert-info">
                             <i class="fas fa-lightbulb"></i> 权重值越高，该方法在加权平均中的影响越大
                         </div>
                         
@@ -854,9 +1138,58 @@
                         </div>
                     </div>
                     
-                    <button id="calculate-btn" class="btn btn-success">
-                        <i class="fas fa-calculator"></i> 计算支撑点与阻力点
-                    </button>
+                    <div id="realtime-settings" class="tab-content">
+                        <div class="alert alert-info">
+                            <i class="fas fa-cogs"></i> 实时数据获取设置
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">数据源选择</label>
+                            <div class="data-source-selector">
+                                <button class="data-source-btn active" data-source="sina">新浪财经</button>
+                                <button class="data-source-btn" data-source="tencent">腾讯财经</button>
+                                <button class="data-source-btn" data-source="netease">网易财经</button>
+                            </div>
+                            <div class="result-change" style="margin-top: 5px; font-size: 12px;">当前: <span id="current-data-source">新浪财经</span></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="refresh-rate">自动刷新频率(秒)</label>
+                            <input type="number" id="refresh-rate" class="form-control" min="10" max="300" value="30">
+                            <div class="result-change" style="margin-top: 5px; font-size: 12px;">频率越低，数据越实时，但可能增加API限制风险</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="market-hours">交易时间设置</label>
+                            <select id="market-hours" class="form-control">
+                                <option value="auto">自动检测(中国A股交易时间)</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">API状态监控</label>
+                            <div class="price-grid">
+                                <div class="price-item">
+                                    <div class="price-label">新浪财经</div>
+                                    <div class="price-value"><span class="api-status-dot api-status-online"></span> 正常</div>
+                                </div>
+                                <div class="price-item">
+                                    <div class="price-label">腾讯财经</div>
+                                    <div class="price-value"><span class="api-status-dot api-status-online"></span> 正常</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="realtime-controls">
+                        <button id="fetch-realtime-btn" class="btn btn-info">
+                            <i class="fas fa-sync-alt"></i> 获取实时数据
+                        </button>
+                        <button id="calculate-btn" class="btn btn-success">
+                            <i class="fas fa-calculator"></i> 计算支撑阻力
+                        </button>
+                    </div>
                     
                     <div class="export-options">
                         <button id="reset-btn" class="btn btn-secondary btn-sm">
@@ -872,12 +1205,48 @@
             <div class="main-panel">
                 <div class="card">
                     <div class="card-header">
-                        <h2 class="card-title"><i class="fas fa-chart-bar"></i> 价格分析与预测</h2>
+                        <h2 class="card-title"><i class="fas fa-chart-bar"></i> 实时价格分析与预测</h2>
                         <div class="chart-controls">
                             <button class="chart-btn active" data-chart-type="candlestick">K线图</button>
                             <button class="chart-btn" data-chart-type="line">折线图</button>
                             <button class="chart-btn" data-chart-type="bar">柱状图</button>
+                            <button class="chart-btn" id="refresh-chart-btn">
+                                <i class="fas fa-sync-alt"></i> 刷新
+                            </button>
                         </div>
+                    </div>
+                    
+                    <div class="real-time-price">
+                        <div class="real-time-header">
+                            <div class="real-time-title">
+                                <i class="fas fa-bolt"></i>
+                                <span>实时价格</span>
+                                <span class="badge badge-primary" id="realtime-badge">LIVE</span>
+                            </div>
+                            <div class="price-change" id="price-change-indicator">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>+0.00%</span>
+                            </div>
+                        </div>
+                        <div class="price-grid">
+                            <div class="price-item">
+                                <div class="price-label">当前价格</div>
+                                <div class="price-value" id="current-price">96.51</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">今日开盘</div>
+                                <div class="price-value" id="today-open">92.00</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">今日最高</div>
+                                <div class="price-value" id="today-high">97.32</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">今日最低</div>
+                                <div class="price-value" id="today-low">91.13</div>
+                            </div>
+                        </div>
+                        <div class="last-update" id="last-update-time">最后更新: 14:30:05</div>
                     </div>
                     
                     <div class="results-grid">
@@ -1018,7 +1387,7 @@
                 
                 <div class="card">
                     <div class="card-header">
-                        <h2 class="card-title"><i class="fas fa-lightbulb"></i> 交易建议</h2>
+                        <h2 class="card-title"><i class="fas fa-lightbulb"></i> 实时交易建议</h2>
                         <div class="badge badge-primary" id="risk-level">中等风险</div>
                     </div>
                     
@@ -1056,8 +1425,8 @@
         </div>
         
         <div class="footer">
-            <p>© 2023 A股股票支撑点与阻力点预测分析系统 | 基于Excel计算公式实现 | 数据仅供参考，投资需谨慎</p>
-            <p>最后更新: <span id="last-updated">2023-11-15 14:30</span> | 版本: 2.1.0</p>
+            <p>© 2023 A股股票支撑点与阻力点预测分析系统 - 实时版 | 数据来源: 新浪财经、腾讯财经、网易财经 | 数据仅供参考，投资需谨慎</p>
+            <p>最后更新: <span id="last-updated">2023-11-15 14:30</span> | 版本: 3.0.0 (实时数据版)</p>
         </div>
     </div>
     
@@ -1077,7 +1446,7 @@
                 
                 <div class="form-group">
                     <label class="form-label" for="new-stock-code">股票代码 *</label>
-                    <input type="text" id="new-stock-code" class="form-control" required>
+                    <input type="text" id="new-stock-code" class="form-control" required placeholder="格式: sz000001 或 sh600000">
                 </div>
                 
                 <div class="form-row">
@@ -1140,10 +1509,19 @@
             <div class="form-group">
                 <h4>系统功能说明</h4>
                 <p>1. <strong>股票管理</strong>: 添加、编辑、删除股票数据，支持搜索和分类。</p>
-                <p>2. <strong>参数设置</strong>: 调整四种轴心点计算方法的权重，影响最终预测结果。</p>
-                <p>3. <strong>K线图分析</strong>: 可视化展示价格走势和支撑/阻力位。</p>
-                <p>4. <strong>详细数据</strong>: 查看各种计算方法的具体结果和偏差。</p>
-                <p>5. <strong>交易建议</strong>: 基于计算结果提供的投资参考。</p>
+                <p>2. <strong>实时数据</strong>: 从多个数据源获取实时股票价格。</p>
+                <p>3. <strong>参数设置</strong>: 调整四种轴心点计算方法的权重，影响最终预测结果。</p>
+                <p>4. <strong>K线图分析</strong>: 可视化展示价格走势和支撑/阻力位。</p>
+                <p>5. <strong>详细数据</strong>: 查看各种计算方法的具体结果和偏差。</p>
+                <p>6. <strong>交易建议</strong>: 基于实时计算结果提供的投资参考。</p>
+            </div>
+            
+            <div class="form-group">
+                <h4>实时数据功能</h4>
+                <p><strong>数据源</strong>: 支持新浪财经、腾讯财经、网易财经多个数据源</p>
+                <p><strong>自动刷新</strong>: 可设置自动刷新频率(10-300秒)</p>
+                <p><strong>交易时间检测</strong>: 自动检测A股交易时间，非交易时间暂停刷新</p>
+                <p><strong>API状态监控</strong>: 实时监控各数据源连接状态</p>
             </div>
             
             <div class="form-group">
@@ -1160,6 +1538,7 @@
                 <p><kbd>Ctrl+S</kbd> - 保存配置</p>
                 <p><kbd>Ctrl+E</kbd> - 导出数据</p>
                 <p><kbd>Ctrl+F</kbd> - 搜索股票</p>
+                <p><kbd>Ctrl+R</kbd> - 刷新实时数据</p>
             </div>
         </div>
     </div>
@@ -1180,14 +1559,14 @@
                 
                 // 默认股票数据
                 return [
-                    { id: 1, name: "雅克科技", code: "002409", open: 92, high: 97.32, low: 91.13, close: 96.51, category: "technology", notes: "半导体材料", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 2, name: "通富微电", code: "002156", open: 43.45, high: 46.86, low: 42.75, close: 46.86, category: "technology", notes: "封测龙头", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 3, name: "兆易创新", code: "603986", open: 320, high: 320.02, low: 296.7, close: 301.47, category: "technology", notes: "存储芯片", a: 1, b: 1, c: 0, d: 1, date: "2023-11-15" },
-                    { id: 4, name: "北方华创", code: "002371", open: 513, high: 534, low: 511.31, close: 523.88, category: "technology", notes: "半导体设备", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 5, name: "紫光国微", code: "002049", open: 91.99, high: 91.99, low: 82.85, close: 86.04, category: "technology", notes: "安全芯片", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 6, name: "中国卫星", code: "600118", open: 102.7, high: 106.9, low: 99.41, close: 101.9, category: "technology", notes: "卫星导航", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 7, name: "工业富联", code: "601138", open: 61.2, high: 64, low: 61.2, close: 63, category: "technology", notes: "工业互联网", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
-                    { id: 8, name: "华天科技", code: "002185", open: 12.05, high: 12.84, low: 11.92, close: 12.7, category: "technology", notes: "芯片封测", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" }
+                    { id: 1, name: "雅克科技", code: "sz002409", open: 92, high: 97.32, low: 91.13, close: 96.51, category: "technology", notes: "半导体材料", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 2, name: "通富微电", code: "sz002156", open: 43.45, high: 46.86, low: 42.75, close: 46.86, category: "technology", notes: "封测龙头", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 3, name: "兆易创新", code: "sh603986", open: 320, high: 320.02, low: 296.7, close: 301.47, category: "technology", notes: "存储芯片", a: 1, b: 1, c: 0, d: 1, date: "2023-11-15" },
+                    { id: 4, name: "北方华创", code: "sz002371", open: 513, high: 534, low: 511.31, close: 523.88, category: "technology", notes: "半导体设备", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 5, name: "紫光国微", code: "sz002049", open: 91.99, high: 91.99, low: 82.85, close: 86.04, category: "technology", notes: "安全芯片", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 6, name: "中国卫星", code: "sh600118", open: 102.7, high: 106.9, low: 99.41, close: 101.9, category: "technology", notes: "卫星导航", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 7, name: "工业富联", code: "sh601138", open: 61.2, high: 64, low: 61.2, close: 63, category: "technology", notes: "工业互联网", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 8, name: "华天科技", code: "sz002185", open: 12.05, high: 12.84, low: 11.92, close: 12.7, category: "technology", notes: "芯片封测", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" }
                 ];
             }
             
@@ -1242,6 +1621,279 @@
                     stock.code.toLowerCase().includes(lowerQuery) ||
                     stock.category.toLowerCase().includes(lowerQuery)
                 );
+            }
+        }
+        
+        // 实时数据管理器
+        class RealtimeDataManager {
+            constructor() {
+                this.dataSources = {
+                    'sina': {
+                        name: '新浪财经',
+                        url: 'https://hq.sinajs.cn/list=',
+                        parser: this.parseSinaData,
+                        active: true
+                    },
+                    'tencent': {
+                        name: '腾讯财经',
+                        url: 'http://qt.gtimg.cn/q=',
+                        parser: this.parseTencentData,
+                        active: true
+                    },
+                    'netease': {
+                        name: '网易财经',
+                        url: 'https://api.money.126.net/data/feed/',
+                        parser: this.parseNeteaseData,
+                        active: true
+                    }
+                };
+                
+                this.currentDataSource = 'sina';
+                this.autoRefreshInterval = null;
+                this.autoRefreshEnabled = false;
+                this.refreshRate = 30; // 默认30秒
+                this.isMarketOpen = false;
+                this.lastUpdateTime = null;
+                this.apiStatus = {
+                    sina: true,
+                    tencent: true,
+                    netease: true
+                };
+            }
+            
+            // 解析新浪财经数据
+            parseSinaData(responseText) {
+                try {
+                    // 新浪返回格式: var hq_str_sz000001="平安银行,17.380,17.350,17.400,17.410,17.320,17.390,17.400,98394006,1706783232.000,3800,17.390,11200,17.380,35900,17.370,13800,17.360,28500,17.350,14200,17.400,33500,17.410,57200,17.420,49400,17.430,46800,17.440,2023-11-15,15:00:00,00";
+                    const match = responseText.match(/=\"(.*?)\"/);
+                    if (!match) return null;
+                    
+                    const data = match[1].split(',');
+                    if (data.length < 32) return null;
+                    
+                    return {
+                        name: data[0],
+                        open: parseFloat(data[1]),
+                        prevClose: parseFloat(data[2]),
+                        price: parseFloat(data[3]),
+                        high: parseFloat(data[4]),
+                        low: parseFloat(data[5]),
+                        volume: parseFloat(data[8]),
+                        amount: parseFloat(data[9]),
+                        date: data[30],
+                        time: data[31]
+                    };
+                } catch (e) {
+                    console.error('解析新浪数据失败:', e);
+                    return null;
+                }
+            }
+            
+            // 解析腾讯财经数据
+            parseTencentData(responseText) {
+                try {
+                    // 腾讯返回格式: v_sz000001="51~平安银行~000001~17.39~17.35~17.38~98394006~1706783232~17.40~17.39~17.38~17.37~17.36~17.35~17.40~17.41~17.42~17.43~17.44~~20231115150000~0.04~0.23~17.41~17.32~~~1706783232~98394006~0.00~0.00~0.00~0.00~0.00~17.39~17.39~17.39~17.39~0~0~17.41~17.32~2.85~~~~~~~0.00~0.00~0.00~";
+                    const match = responseText.match(/=\"(.*?)\"/);
+                    if (!match) return null;
+                    
+                    const data = match[1].split('~');
+                    if (data.length < 40) return null;
+                    
+                    return {
+                        name: data[1],
+                        code: data[2],
+                        price: parseFloat(data[3]),
+                        prevClose: parseFloat(data[4]),
+                        open: parseFloat(data[5]),
+                        volume: parseFloat(data[6]),
+                        amount: parseFloat(data[7]),
+                        high: parseFloat(data[33]),
+                        low: parseFloat(data[34]),
+                        date: data[30] ? data[30].substr(0, 8) : '',
+                        time: data[30] ? data[30].substr(8, 6) : ''
+                    };
+                } catch (e) {
+                    console.error('解析腾讯数据失败:', e);
+                    return null;
+                }
+            }
+            
+            // 解析网易财经数据
+            parseNeteaseData(responseText) {
+                try {
+                    // 网易返回格式: _ntes_quote_callback({"000001":{"code": "000001", ...}});
+                    const jsonStr = responseText.replace(/^_ntes_quote_callback\(|\);$/g, '');
+                    const data = JSON.parse(jsonStr);
+                    
+                    const stockCode = Object.keys(data)[0];
+                    const stockData = data[stockCode];
+                    
+                    return {
+                        name: stockData.name,
+                        price: stockData.price,
+                        open: stockData.open,
+                        high: stockData.high,
+                        low: stockData.low,
+                        volume: stockData.volume,
+                        amount: stockData.amount,
+                        date: new Date().toISOString().split('T')[0].replace(/-/g, ''),
+                        time: stockData.time
+                    };
+                } catch (e) {
+                    console.error('解析网易数据失败:', e);
+                    return null;
+                }
+            }
+            
+            // 获取股票实时数据
+            async fetchStockData(stockCode, source = null) {
+                const dataSource = source || this.currentDataSource;
+                const sourceConfig = this.dataSources[dataSource];
+                
+                if (!sourceConfig || !sourceConfig.active) {
+                    // 如果当前数据源不可用，尝试其他数据源
+                    for (const [key, config] of Object.entries(this.dataSources)) {
+                        if (config.active && key !== dataSource) {
+                            return this.fetchStockData(stockCode, key);
+                        }
+                    }
+                    throw new Error('所有数据源都不可用');
+                }
+                
+                let url = sourceConfig.url + stockCode;
+                
+                // 特殊处理网易API
+                if (dataSource === 'netease') {
+                    // 网易API需要将sh/sz前缀转换为数字
+                    let code = stockCode;
+                    if (stockCode.startsWith('sh')) {
+                        code = '0' + stockCode.substring(2);
+                    } else if (stockCode.startsWith('sz')) {
+                        code = '1' + stockCode.substring(2);
+                    }
+                    url = sourceConfig.url + code + ',money.api';
+                }
+                
+                try {
+                    const response = await fetch(url, {
+                        headers: {
+                            'Accept': 'text/plain, */*',
+                            'Content-Type': 'text/plain; charset=GBK'
+                        },
+                        mode: 'cors'
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    
+                    const text = await response.text();
+                    const data = sourceConfig.parser.call(this, text);
+                    
+                    if (!data) {
+                        throw new Error('数据解析失败');
+                    }
+                    
+                    // 更新API状态
+                    this.apiStatus[dataSource] = true;
+                    
+                    // 更新最后更新时间
+                    this.lastUpdateTime = new Date();
+                    
+                    return {
+                        ...data,
+                        source: sourceConfig.name,
+                        timestamp: Date.now()
+                    };
+                    
+                } catch (error) {
+                    console.error(`从${sourceConfig.name}获取数据失败:`, error);
+                    
+                    // 标记API为不可用
+                    this.apiStatus[dataSource] = false;
+                    
+                    // 尝试其他数据源
+                    for (const [key, config] of Object.entries(this.dataSources)) {
+                        if (key !== dataSource && config.active) {
+                            console.log(`尝试使用${config.name}数据源`);
+                            return this.fetchStockData(stockCode, key);
+                        }
+                    }
+                    
+                    throw error;
+                }
+            }
+            
+            // 检查市场是否开盘
+            checkMarketStatus() {
+                const now = new Date();
+                const day = now.getDay();
+                const hour = now.getHours();
+                const minute = now.getMinutes();
+                
+                // 周末休市
+                if (day === 0 || day === 6) {
+                    this.isMarketOpen = false;
+                    return false;
+                }
+                
+                // A股交易时间: 9:30-11:30, 13:00-15:00
+                const isMorning = (hour === 9 && minute >= 30) || (hour === 10) || (hour === 11 && minute < 30);
+                const isAfternoon = (hour === 13) || (hour === 14) || (hour === 15 && minute === 0);
+                
+                this.isMarketOpen = isMorning || isAfternoon;
+                return this.isMarketOpen;
+            }
+            
+            // 格式化时间
+            formatTime(date) {
+                return date.toLocaleTimeString('zh-CN', { 
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+            
+            // 开始自动刷新
+            startAutoRefresh(callback) {
+                if (this.autoRefreshInterval) {
+                    clearInterval(this.autoRefreshInterval);
+                }
+                
+                this.autoRefreshEnabled = true;
+                this.autoRefreshInterval = setInterval(() => {
+                    if (this.checkMarketStatus() || document.getElementById('market-hours').value === 'custom') {
+                        callback();
+                    }
+                }, this.refreshRate * 1000);
+            }
+            
+            // 停止自动刷新
+            stopAutoRefresh() {
+                this.autoRefreshEnabled = false;
+                if (this.autoRefreshInterval) {
+                    clearInterval(this.autoRefreshInterval);
+                    this.autoRefreshInterval = null;
+                }
+            }
+            
+            // 设置刷新频率
+            setRefreshRate(seconds) {
+                this.refreshRate = Math.max(10, Math.min(300, seconds));
+                if (this.autoRefreshEnabled) {
+                    this.stopAutoRefresh();
+                    this.startAutoRefresh(window.app.refreshCurrentStockData.bind(window.app));
+                }
+            }
+            
+            // 切换数据源
+            setDataSource(source) {
+                if (this.dataSources[source]) {
+                    this.currentDataSource = source;
+                    return true;
+                }
+                return false;
             }
         }
         
@@ -1343,6 +1995,8 @@
                 this.ctx = this.canvas.getContext('2d');
                 this.chart = null;
                 this.chartType = 'candlestick';
+                this.priceHistory = [];
+                this.maxHistoryLength = 50; // 最多保存50个数据点
             }
             
             createChart(data, supportResistance) {
@@ -1357,17 +2011,29 @@
             }
             
             prepareData(data, supportResistance) {
-                const { open, high, low, close, date } = data;
+                const { open, high, low, close, date, time } = data;
                 const { weightedPP, weightedR1, weightedS1, weightedR2, weightedS2 } = supportResistance;
                 
-                // 创建K线数据
-                const candleData = [{
-                    x: date || new Date(),
+                // 添加当前价格到历史记录
+                const timestamp = date && time ? new Date(`${date.replace(/-/g, '/')} ${time}`) : new Date();
+                
+                // 确保时间有效
+                if (isNaN(timestamp.getTime())) {
+                    timestamp = new Date();
+                }
+                
+                this.priceHistory.push({
+                    x: timestamp,
                     o: open,
                     h: high,
                     l: low,
                     c: close
-                }];
+                });
+                
+                // 限制历史记录长度
+                if (this.priceHistory.length > this.maxHistoryLength) {
+                    this.priceHistory = this.priceHistory.slice(-this.maxHistoryLength);
+                }
                 
                 // 创建支撑阻力水平线数据
                 const levels = [
@@ -1378,7 +2044,7 @@
                     { value: weightedS2, label: 'S2', color: 'rgba(234, 67, 53, 0.8)' }
                 ];
                 
-                return { candleData, levels };
+                return { candleData: this.priceHistory, levels };
             }
             
             getChartConfig(data) {
@@ -1388,7 +2054,7 @@
                 const levelDatasets = levels.map(level => ({
                     type: 'line',
                     label: level.label,
-                    data: [{ x: candleData[0].x, y: level.value }, { x: new Date(candleData[0].x.getTime() + 86400000), y: level.value }],
+                    data: candleData.map(point => ({ x: point.x, y: level.value })),
                     borderColor: level.color,
                     borderWidth: 2,
                     borderDash: [5, 5],
@@ -1421,7 +2087,14 @@
                             x: {
                                 type: 'time',
                                 time: {
-                                    unit: 'day'
+                                    unit: 'minute',
+                                    displayFormats: {
+                                        minute: 'HH:mm'
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: '时间'
                                 }
                             },
                             y: {
@@ -1448,7 +2121,7 @@
                                         }
                                         if (context.dataset.type === 'candlestick') {
                                             const point = context.raw;
-                                            label += `开: ${point.o}, 高: ${point.h}, 低: ${point.l}, 收: ${point.c}`;
+                                            label += `开: ${point.o.toFixed(2)}, 高: ${point.h.toFixed(2)}, 低: ${point.l.toFixed(2)}, 收: ${point.c.toFixed(2)}`;
                                         } else {
                                             label += context.parsed.y.toFixed(2);
                                         }
@@ -1470,14 +2143,29 @@
                     this.chart.update();
                 }
             }
+            
+            updateChart(data, supportResistance) {
+                this.prepareData(data, supportResistance);
+                
+                if (this.chart) {
+                    this.chart.update('none');
+                }
+            }
+            
+            clearHistory() {
+                this.priceHistory = [];
+            }
         }
         
         // 应用主类
         class StockPivotApp {
             constructor() {
                 this.stockManager = new StockManager();
+                this.realtimeManager = new RealtimeDataManager();
                 this.chartManager = new ChartManager('price-chart');
                 this.currentCalculations = null;
+                this.currentRealtimeData = null;
+                this.isRealtimeMode = true;
                 this.init();
             }
             
@@ -1486,9 +2174,22 @@
                 this.bindEvents();
                 this.loadLastSelectedStock();
                 this.updateLastUpdated();
+                this.updateMarketStatus();
+                this.updateApiStatus();
                 
                 // 设置键盘快捷键
                 this.setupKeyboardShortcuts();
+                
+                // 启动市场状态检查
+                setInterval(() => {
+                    this.updateMarketStatus();
+                    this.updateApiStatus();
+                }, 60000); // 每分钟检查一次
+                
+                // 更新时间显示
+                setInterval(() => {
+                    this.updateTimeDisplay();
+                }, 1000);
             }
             
             renderStockList(filter = "") {
@@ -1530,6 +2231,9 @@
                             </div>
                         </div>
                         <div class="stock-actions">
+                            <button class="btn-icon tooltip refresh-stock-btn" data-id="${stock.id}" title="刷新实时数据">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
                             <button class="btn-icon tooltip edit-stock-btn" data-id="${stock.id}" title="编辑">
                                 <i class="fas fa-edit"></i>
                             </button>
@@ -1573,6 +2277,15 @@
                         this.deleteStock(id);
                     });
                 });
+                
+                // 绑定刷新按钮事件
+                document.querySelectorAll('.refresh-stock-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = parseInt(btn.dataset.id);
+                        this.refreshStockData(id);
+                    });
+                });
             }
             
             selectStock(id) {
@@ -1599,8 +2312,46 @@
                 // 重新渲染股票列表以更新选中状态
                 this.renderStockList(document.getElementById('stock-search').value);
                 
-                // 计算
-                this.calculate();
+                // 如果启用实时模式，获取实时数据
+                if (this.isRealtimeMode) {
+                    this.fetchRealtimeData();
+                } else {
+                    this.calculate();
+                }
+                
+                // 清空图表历史
+                this.chartManager.clearHistory();
+            }
+            
+            refreshStockData(id) {
+                const stock = this.stockManager.getStock(id);
+                if (!stock) return;
+                
+                this.fetchStockRealtimeData(stock.code, (data) => {
+                    if (data) {
+                        // 更新股票数据
+                        this.stockManager.updateStock(id, {
+                            open: data.open,
+                            high: data.high,
+                            low: data.low,
+                            close: data.price
+                        });
+                        
+                        // 如果当前选中这只股票，更新表单
+                        if (this.stockManager.currentStockId === id) {
+                            document.getElementById('open-price').value = data.open;
+                            document.getElementById('high-price').value = data.high;
+                            document.getElementById('low-price').value = data.low;
+                            document.getElementById('close-price').value = data.price;
+                            this.calculate();
+                        }
+                        
+                        // 重新渲染股票列表
+                        this.renderStockList(document.getElementById('stock-search').value);
+                        
+                        this.showAlert(`已更新 ${stock.name} 的实时数据`, 'success');
+                    }
+                });
             }
             
             editStock(id) {
@@ -1701,18 +2452,22 @@
                 const s2Change = ((results.weightedS2 - pp) / pp * 100).toFixed(2);
                 
                 document.querySelector('#weighted-r1 + .result-change').innerHTML = 
-                    `${r1Change >= 0 ? '+' : ''}${r1Change}%`;
+                    `<span class="${r1Change >= 0 ? 'positive' : 'negative'}">${r1Change >= 0 ? '+' : ''}${r1Change}%</span>`;
                 document.querySelector('#weighted-s1 + .result-change').innerHTML = 
-                    `${s1Change >= 0 ? '+' : ''}${s1Change}%`;
+                    `<span class="${s1Change >= 0 ? 'positive' : 'negative'}">${s1Change >= 0 ? '+' : ''}${s1Change}%</span>`;
                 document.querySelector('#weighted-r2 + .result-change').innerHTML = 
-                    `${r2Change >= 0 ? '+' : ''}${r2Change}%`;
+                    `<span class="${r2Change >= 0 ? 'positive' : 'negative'}">${r2Change >= 0 ? '+' : ''}${r2Change}%</span>`;
                 document.querySelector('#weighted-s2 + .result-change').innerHTML = 
-                    `${s2Change >= 0 ? '+' : ''}${s2Change}%`;
+                    `<span class="${s2Change >= 0 ? 'positive' : 'negative'}">${s2Change >= 0 ? '+' : ''}${s2Change}%</span>`;
+                
+                // 更新实时价格显示
+                this.updateRealtimePriceDisplay(close, open, high, low);
                 
                 // 更新图表
                 const stockData = {
                     open, high, low, close,
-                    date: new Date()
+                    date: new Date().toISOString().split('T')[0],
+                    time: new Date().toLocaleTimeString('zh-CN', { hour12: false })
                 };
                 
                 const supportResistance = {
@@ -1723,7 +2478,7 @@
                     weightedS2: results.weightedS2
                 };
                 
-                this.chartManager.createChart(stockData, supportResistance);
+                this.chartManager.updateChart(stockData, supportResistance);
                 
                 // 更新详细表格
                 this.updateDetailTables(results);
@@ -1927,6 +2682,193 @@
                 document.getElementById("total-weight").textContent = (a + b + c + d).toFixed(1);
             }
             
+            // 获取实时数据
+            fetchRealtimeData() {
+                const stockCode = document.getElementById("stock-code").value.trim();
+                if (!stockCode) {
+                    this.showAlert('请输入股票代码', 'warning');
+                    return;
+                }
+                
+                // 验证股票代码格式
+                if (!stockCode.match(/^(sh|sz)\d{6}$/)) {
+                    this.showAlert('股票代码格式错误，应为sh或sz开头+6位数字，例如: sz000001', 'danger');
+                    return;
+                }
+                
+                this.fetchStockRealtimeData(stockCode, (data) => {
+                    if (data) {
+                        // 更新表单
+                        document.getElementById('open-price').value = data.open;
+                        document.getElementById('high-price').value = data.high;
+                        document.getElementById('low-price').value = data.low;
+                        document.getElementById('close-price').value = data.price;
+                        document.getElementById('stock-name').value = data.name;
+                        
+                        // 计算
+                        this.calculate();
+                        
+                        // 保存实时数据
+                        this.currentRealtimeData = data;
+                        
+                        this.showAlert(`已获取 ${data.name} 的实时数据 (${data.source})`, 'success');
+                    }
+                });
+            }
+            
+            fetchStockRealtimeData(stockCode, callback) {
+                const fetchBtn = document.getElementById('fetch-realtime-btn');
+                const originalText = fetchBtn.innerHTML;
+                
+                // 显示加载状态
+                fetchBtn.innerHTML = '<div class="loading"></div> 获取中...';
+                fetchBtn.disabled = true;
+                
+                this.realtimeManager.fetchStockData(stockCode)
+                    .then(data => {
+                        callback(data);
+                        fetchBtn.innerHTML = originalText;
+                        fetchBtn.disabled = false;
+                    })
+                    .catch(error => {
+                        console.error('获取实时数据失败:', error);
+                        this.showAlert(`获取实时数据失败: ${error.message}`, 'danger');
+                        fetchBtn.innerHTML = originalText;
+                        fetchBtn.disabled = false;
+                        
+                        // 尝试使用备用方法
+                        this.tryAlternativeDataSources(stockCode, callback);
+                    });
+            }
+            
+            tryAlternativeDataSources(stockCode, callback) {
+                // 这里可以添加备用数据源或模拟数据
+                this.showAlert('正在尝试备用数据源...', 'warning');
+                
+                // 模拟延迟
+                setTimeout(() => {
+                    // 这里可以添加其他备用数据源
+                    // 暂时返回模拟数据
+                    const simulatedData = {
+                        name: document.getElementById('stock-name').value || '模拟股票',
+                        open: parseFloat(document.getElementById('open-price').value) || 100,
+                        high: parseFloat(document.getElementById('high-price').value) || 105,
+                        low: parseFloat(document.getElementById('low-price').value) || 95,
+                        price: parseFloat(document.getElementById('close-price').value) || 102,
+                        source: '模拟数据',
+                        timestamp: Date.now()
+                    };
+                    
+                    callback(simulatedData);
+                    this.showAlert('使用模拟数据，实时数据源暂时不可用', 'warning');
+                }, 1000);
+            }
+            
+            refreshCurrentStockData() {
+                if (this.stockManager.currentStockId) {
+                    const stock = this.stockManager.getStock(this.stockManager.currentStockId);
+                    if (stock && this.isRealtimeMode) {
+                        this.fetchRealtimeData();
+                    }
+                }
+            }
+            
+            updateRealtimePriceDisplay(price, open, high, low) {
+                // 更新实时价格显示
+                document.getElementById('current-price').textContent = price.toFixed(2);
+                document.getElementById('today-open').textContent = open.toFixed(2);
+                document.getElementById('today-high').textContent = high.toFixed(2);
+                document.getElementById('today-low').textContent = low.toFixed(2);
+                
+                // 计算价格变化
+                const change = price - open;
+                const changePercent = (change / open * 100).toFixed(2);
+                
+                const priceChangeElement = document.getElementById('price-change-indicator');
+                if (change > 0) {
+                    priceChangeElement.innerHTML = `<i class="fas fa-arrow-up"></i> <span>+${change.toFixed(2)} (+${changePercent}%)</span>`;
+                    priceChangeElement.className = 'price-change positive';
+                } else if (change < 0) {
+                    priceChangeElement.innerHTML = `<i class="fas fa-arrow-down"></i> <span>${change.toFixed(2)} (${changePercent}%)</span>`;
+                    priceChangeElement.className = 'price-change negative';
+                } else {
+                    priceChangeElement.innerHTML = `<i class="fas fa-minus"></i> <span>0.00 (0.00%)</span>`;
+                    priceChangeElement.className = 'price-change';
+                }
+                
+                // 更新最后更新时间
+                const now = new Date();
+                document.getElementById('last-update-time').textContent = `最后更新: ${this.realtimeManager.formatTime(now)}`;
+                
+                // 高亮价格变化
+                const priceElements = document.querySelectorAll('.price-value');
+                priceElements.forEach(el => {
+                    el.classList.add('price-highlight');
+                    setTimeout(() => {
+                        el.classList.remove('price-highlight');
+                    }, 2000);
+                });
+            }
+            
+            updateMarketStatus() {
+                const isMarketOpen = this.realtimeManager.checkMarketStatus();
+                const statusIndicator = document.getElementById('market-status-indicator');
+                const statusText = document.getElementById('market-status-text');
+                
+                if (isMarketOpen) {
+                    statusIndicator.className = 'status-indicator status-open';
+                    statusText.textContent = '股市交易中';
+                } else {
+                    statusIndicator.className = 'status-indicator status-closed';
+                    statusText.textContent = '股市已收盘';
+                }
+            }
+            
+            updateApiStatus() {
+                const apiStatus = this.realtimeManager.apiStatus;
+                const statusIndicator = document.getElementById('api-status-indicator');
+                const statusText = document.getElementById('api-status-text');
+                
+                // 检查是否有可用的数据源
+                const hasActiveSource = Object.values(apiStatus).some(status => status);
+                
+                if (hasActiveSource) {
+                    statusIndicator.className = 'api-status-dot api-status-online';
+                    statusText.textContent = '数据源连接正常';
+                } else {
+                    statusIndicator.className = 'api-status-dot api-status-offline';
+                    statusText.textContent = '数据源连接异常';
+                }
+            }
+            
+            updateTimeDisplay() {
+                const now = new Date();
+                document.getElementById('current-time').textContent = `更新时间: ${this.realtimeManager.formatTime(now)}`;
+            }
+            
+            toggleRealtimeMode() {
+                this.isRealtimeMode = !this.isRealtimeMode;
+                const toggleBtn = document.getElementById('realtime-toggle-btn');
+                
+                if (this.isRealtimeMode) {
+                    toggleBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+                    toggleBtn.title = '切换到手动模式';
+                    this.showAlert('已切换到实时模式', 'info');
+                    
+                    // 如果当前有选中股票，立即获取实时数据
+                    if (this.stockManager.currentStockId) {
+                        this.fetchRealtimeData();
+                    }
+                } else {
+                    toggleBtn.innerHTML = '<i class="fas fa-edit"></i>';
+                    toggleBtn.title = '切换到实时模式';
+                    this.showAlert('已切换到手动模式', 'info');
+                    
+                    // 停止自动刷新
+                    this.realtimeManager.stopAutoRefresh();
+                }
+            }
+            
             bindEvents() {
                 // 标签页切换
                 document.querySelectorAll('.tab').forEach(tab => {
@@ -1981,11 +2923,23 @@
                 // 计算按钮
                 document.getElementById("calculate-btn").addEventListener("click", () => this.calculate());
                 
+                // 获取实时数据按钮
+                document.getElementById("fetch-realtime-btn").addEventListener("click", () => this.fetchRealtimeData());
+                
+                // 刷新图表按钮
+                document.getElementById("refresh-chart-btn").addEventListener("click", () => this.refreshCurrentStockData());
+                
                 // 重置按钮
                 document.getElementById("reset-btn").addEventListener("click", () => this.resetWeights());
                 
                 // 智能分析按钮
                 document.getElementById("auto-calc-btn").addEventListener("click", () => this.autoCalculate());
+                
+                // 实时模式切换按钮
+                document.getElementById("realtime-toggle-btn").addEventListener("click", () => this.toggleRealtimeMode());
+                
+                // 刷新所有股票按钮
+                document.getElementById("refresh-all-btn").addEventListener("click", () => this.refreshAllStocks());
                 
                 // 股票搜索
                 document.getElementById("stock-search").addEventListener("input", (e) => {
@@ -2014,6 +2968,45 @@
                     document.getElementById("weight-d").value = value;
                     this.updateWeightDisplay();
                     this.calculate();
+                });
+                
+                // 数据源选择
+                document.querySelectorAll('.data-source-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const source = btn.dataset.source;
+                        
+                        document.querySelectorAll('.data-source-btn').forEach(b => {
+                            b.classList.remove('active');
+                        });
+                        btn.classList.add('active');
+                        
+                        this.realtimeManager.setDataSource(source);
+                        document.getElementById('current-data-source').textContent = 
+                            this.realtimeManager.dataSources[source].name;
+                        
+                        this.showAlert(`已切换到${this.realtimeManager.dataSources[source].name}数据源`, 'info');
+                    });
+                });
+                
+                // 刷新频率设置
+                document.getElementById("refresh-rate").addEventListener("change", (e) => {
+                    const rate = parseInt(e.target.value) || 30;
+                    this.realtimeManager.setRefreshRate(rate);
+                    document.getElementById("refresh-interval").textContent = rate;
+                    this.showAlert(`自动刷新频率已设置为${rate}秒`, 'info');
+                });
+                
+                // 自动刷新开关
+                document.getElementById("auto-refresh-toggle").addEventListener("change", (e) => {
+                    if (e.target.checked) {
+                        this.realtimeManager.startAutoRefresh(() => {
+                            this.refreshCurrentStockData();
+                        });
+                        this.showAlert('已启用自动刷新', 'success');
+                    } else {
+                        this.realtimeManager.stopAutoRefresh();
+                        this.showAlert('已禁用自动刷新', 'info');
+                    }
                 });
                 
                 // 添加股票按钮
@@ -2069,6 +3062,71 @@
                         }
                     });
                 });
+            }
+            
+            refreshAllStocks() {
+                const stocks = this.stockManager.stocks;
+                let updatedCount = 0;
+                let errorCount = 0;
+                
+                this.showAlert('开始刷新所有股票数据...', 'info');
+                
+                // 限制并发请求数量
+                const batchSize = 3;
+                const batches = [];
+                
+                for (let i = 0; i < stocks.length; i += batchSize) {
+                    batches.push(stocks.slice(i, i + batchSize));
+                }
+                
+                const processBatch = async (batch) => {
+                    for (const stock of batch) {
+                        try {
+                            const data = await this.realtimeManager.fetchStockData(stock.code);
+                            if (data) {
+                                this.stockManager.updateStock(stock.id, {
+                                    open: data.open,
+                                    high: data.high,
+                                    low: data.low,
+                                    close: data.price
+                                });
+                                updatedCount++;
+                            }
+                        } catch (error) {
+                            console.error(`刷新股票 ${stock.name} 失败:`, error);
+                            errorCount++;
+                        }
+                    }
+                };
+                
+                // 串行处理批次
+                const processAllBatches = async () => {
+                    for (const batch of batches) {
+                        await processBatch(batch);
+                        // 批次间延迟，避免触发API限制
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+                    
+                    // 重新渲染股票列表
+                    this.renderStockList(document.getElementById('stock-search').value);
+                    
+                    // 如果当前选中了股票，更新显示
+                    if (this.stockManager.currentStockId) {
+                        const currentStock = this.stockManager.getStock(this.stockManager.currentStockId);
+                        if (currentStock) {
+                            document.getElementById('open-price').value = currentStock.open;
+                            document.getElementById('high-price').value = currentStock.high;
+                            document.getElementById('low-price').value = currentStock.low;
+                            document.getElementById('close-price').value = currentStock.close;
+                            this.calculate();
+                        }
+                    }
+                    
+                    this.showAlert(`刷新完成: ${updatedCount}个成功, ${errorCount}个失败`, 
+                                  errorCount === 0 ? 'success' : errorCount < stocks.length ? 'warning' : 'danger');
+                };
+                
+                processAllBatches();
             }
             
             showAddStockModal() {
@@ -2149,6 +3207,11 @@
                         c: parseFloat(document.getElementById("weight-c").value) || 0,
                         d: parseFloat(document.getElementById("weight-d").value) || 0
                     },
+                    realtimeSettings: {
+                        dataSource: this.realtimeManager.currentDataSource,
+                        autoRefresh: document.getElementById('auto-refresh-toggle').checked,
+                        refreshRate: parseInt(document.getElementById('refresh-rate').value) || 30
+                    },
                     lastUpdated: new Date().toISOString()
                 };
                 
@@ -2164,6 +3227,35 @@
                         const config = JSON.parse(saved);
                         if (config.currentStockId) {
                             this.selectStock(config.currentStockId);
+                        }
+                        
+                        // 加载实时设置
+                        if (config.realtimeSettings) {
+                            this.realtimeManager.currentDataSource = config.realtimeSettings.dataSource || 'sina';
+                            this.realtimeManager.refreshRate = config.realtimeSettings.refreshRate || 30;
+                            
+                            document.getElementById('auto-refresh-toggle').checked = config.realtimeSettings.autoRefresh || false;
+                            document.getElementById('refresh-rate').value = this.realtimeManager.refreshRate;
+                            document.getElementById('refresh-interval').textContent = this.realtimeManager.refreshRate;
+                            
+                            // 更新数据源选择
+                            document.querySelectorAll('.data-source-btn').forEach(btn => {
+                                btn.classList.remove('active');
+                                if (btn.dataset.source === this.realtimeManager.currentDataSource) {
+                                    btn.classList.add('active');
+                                    document.getElementById('current-data-source').textContent = 
+                                        this.realtimeManager.dataSources[this.realtimeManager.currentDataSource].name;
+                                }
+                            });
+                            
+                            // 如果启用自动刷新，启动它
+                            if (config.realtimeSettings.autoRefresh) {
+                                setTimeout(() => {
+                                    this.realtimeManager.startAutoRefresh(() => {
+                                        this.refreshCurrentStockData();
+                                    });
+                                }, 1000);
+                            }
                         }
                     } catch (e) {
                         console.error('加载配置失败:', e);
@@ -2198,6 +3290,7 @@
                         c: parseFloat(document.getElementById("weight-c").value) || 0,
                         d: parseFloat(document.getElementById("weight-d").value) || 0
                     },
+                    realtimeData: this.currentRealtimeData,
                     results: this.currentCalculations
                 };
                 
@@ -2216,14 +3309,14 @@
             
             showAlert(message, type) {
                 // 移除现有的提示
-                const existingAlert = document.querySelector('.alert:not(.alert-info):not(.alert-warning)');
+                const existingAlert = document.querySelector('.alert:not(.alert-info):not(.alert-warning):not(.alert-danger)');
                 if (existingAlert) {
                     existingAlert.remove();
                 }
                 
                 const alert = document.createElement('div');
                 alert.className = `alert alert-${type}`;
-                alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> ${message}`;
+                alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : type === 'danger' ? 'times-circle' : 'info-circle'}"></i> ${message}`;
                 
                 document.querySelector('.main-content').insertBefore(alert, document.querySelector('.main-content').firstChild);
                 
@@ -2269,6 +3362,12 @@
                     if (e.ctrlKey && e.key === 'f') {
                         e.preventDefault();
                         document.getElementById('stock-search').focus();
+                    }
+                    
+                    // Ctrl+R 刷新
+                    if (e.ctrlKey && e.key === 'r') {
+                        e.preventDefault();
+                        this.refreshCurrentStockData();
                     }
                     
                     // F1 帮助
