@@ -3,910 +3,1900 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>股票支撑阻力分析工具</title>
-    <!-- 引入外部依赖 -->
-    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.8/chart.umd.js"></script>
-    <script src="https://cdn.bootcdn.net/ajax/libs/axios/1.6.8/axios.min.js"></script>
-    <!-- 基础样式重置 -->
+    <title>A股股票支撑点与阻力点预测分析系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.1/dist/chartjs-chart-financial.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.2.0/dist/chartjs-plugin-annotation.min.js"></script>
     <style>
+        :root {
+            --primary-color: #1a73e8;
+            --primary-dark: #0d47a1;
+            --success-color: #34a853;
+            --danger-color: #ea4335;
+            --warning-color: #fbbc05;
+            --dark-color: #202124;
+            --light-color: #f8f9fa;
+            --border-color: #dadce0;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --card-shadow: 0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+            --hover-shadow: 0 2px 6px 2px rgba(60,64,67,0.15);
+        }
+        
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Microsoft Yahei', 'PingFang SC', sans-serif;
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
         }
+        
         body {
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #333;
-        }
-        .container {
-            max-width: 1200px;
+            background-color: #f5f7fa;
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 10px;
+            max-width: 1400px;
             margin: 0 auto;
-            background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-            overflow: hidden;
+            font-size: 14px;
         }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
         .header {
-            background: linear-gradient(120deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
             color: white;
-            padding: 20px 30px;
+            padding: 20px 25px;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .header-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-        }
-        .header h1 {
-            font-size: 24px;
-            font-weight: 600;
-        }
-        .header .actions {
-            display: flex;
+            flex-wrap: wrap;
             gap: 15px;
         }
-        .btn {
-            padding: 8px 16px;
-            border-radius: 8px;
-            border: none;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.3s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-primary {
-            background: #667eea;
-            color: white;
-        }
-        .btn-primary:hover {
-            background: #5a6edb;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-        .btn-secondary {
-            background: #f0f2f5;
-            color: #333;
-        }
-        .btn-secondary:hover {
-            background: #e4e6eb;
-            transform: translateY(-2px);
-        }
-        .main-content {
-            padding: 30px;
-        }
-        .tabs {
+        
+        .header h1 {
+            font-size: 1.8rem;
             display: flex;
-            border-bottom: 1px solid #e4e6eb;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+        }
+        
+        .header h1 i {
+            font-size: 2rem;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-icon:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+            max-width: 800px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        
+        @media (min-width: 1200px) {
+            .main-content {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--card-shadow);
+            transition: box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            box-shadow: var(--hover-shadow);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 20px;
         }
+        
+        .card-title {
+            color: var(--dark-color);
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title i {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+        
         .tab {
-            padding: 12px 24px;
+            padding: 12px 20px;
             cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
             border-bottom: 3px solid transparent;
-            transition: all 0.3s ease;
-            font-weight: 500;
+            transition: all 0.3s;
+            white-space: nowrap;
         }
+        
         .tab.active {
-            border-bottom-color: #667eea;
-            color: #667eea;
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
         }
-        .tab:hover {
-            color: #667eea;
-        }
+        
         .tab-content {
             display: none;
-            animation: fadeIn 0.5s ease;
         }
+        
         .tab-content.active {
             display: block;
         }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        
         .form-group {
             margin-bottom: 20px;
         }
-        .form-group label {
+        
+        .form-label {
             display: block;
             margin-bottom: 8px;
-            font-weight: 500;
-            color: #555;
+            font-weight: 600;
+            color: var(--text-primary);
         }
+        
         .form-control {
             width: 100%;
-            padding: 10px 15px;
-            border: 1px solid #e4e6eb;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             font-size: 14px;
-            transition: border 0.3s ease;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background-color: white;
         }
+        
         .form-control:focus {
+            border-color: var(--primary-color);
             outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
         }
-        .grid {
+        
+        .form-row {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            margin-bottom: 20px;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
         }
-        .card {
-            background: #fff;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
-            transition: transform 0.3s ease;
+        
+        @media (min-width: 480px) {
+            .form-row {
+                grid-template-columns: repeat(4, 1fr);
+            }
         }
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-        }
-        .card h3 {
-            margin-bottom: 15px;
-            color: #667eea;
-            font-size: 18px;
+        
+        .btn {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
         }
-        .stat-item {
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(26, 115, 232, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success-color) 0%, #0d652d 100%);
+        }
+        
+        .btn-success:hover {
+            box-shadow: 0 6px 12px rgba(52, 168, 83, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #5f6368 0%, #3c4043 100%);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 6px 12px rgba(95, 99, 104, 0.3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger-color) 0%, #b31412 100%);
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 6px 12px rgba(234, 67, 53, 0.3);
+        }
+        
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+        
+        .btn-block {
+            width: 100%;
+        }
+        
+        .stock-list-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .stock-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
             display: flex;
             justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #f0f2f5;
+            align-items: center;
         }
-        .stat-item:last-child {
+        
+        .stock-item:hover {
+            background: rgba(26, 115, 232, 0.05);
+        }
+        
+        .stock-item.active {
+            background: rgba(26, 115, 232, 0.1);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .stock-item:last-child {
             border-bottom: none;
         }
-        .stat-label {
-            color: #666;
+        
+        .stock-info {
+            flex: 1;
         }
-        .stat-value {
+        
+        .stock-name {
             font-weight: 600;
-            color: #333;
+            color: var(--text-primary);
+            margin-bottom: 5px;
         }
-        .alert {
-            padding: 12px 16px;
-            border-radius: 8px;
+        
+        .stock-prices {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .stock-price-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stock-price-label {
+            font-size: 12px;
+            color: #9aa0a6;
+        }
+        
+        .stock-price-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .stock-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
             margin-bottom: 20px;
+        }
+        
+        .result-card {
+            background: var(--light-color);
+            border-radius: 12px;
+            padding: 18px;
+            border-left: 5px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .result-card.support {
+            border-left-color: var(--danger-color);
+        }
+        
+        .result-card.resistance {
+            border-left-color: var(--success-color);
+        }
+        
+        .result-card.pivot {
+            border-left-color: var(--primary-color);
+        }
+        
+        .result-title {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+        
+        .result-change {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .result-change.positive {
+            color: var(--success-color);
+        }
+        
+        .result-change.negative {
+            color: var(--danger-color);
+        }
+        
+        .chart-container {
+            height: 400px;
+            margin-top: 20px;
+            position: relative;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chart-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .chart-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        .chart-btn:hover:not(.active) {
+            background: var(--light-color);
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
             display: flex;
             align-items: center;
-            gap: 8px;
-            animation: slideIn 0.3s ease;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
         }
-        @keyframes slideIn {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
+        
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
         }
-        .alert-success {
-            background: #f0f9ff;
-            color: #10b981;
-            border-left: 4px solid #10b981;
+        
+        .legend-support {
+            background-color: var(--danger-color);
         }
-        .alert-info {
-            background: #f0f9ff;
-            color: #3b82f6;
-            border-left: 4px solid #3b82f6;
+        
+        .legend-resistance {
+            background-color: var(--success-color);
         }
-        .alert-warning {
-            background: #fffbeb;
-            color: #f59e0b;
-            border-left: 4px solid #f59e0b;
+        
+        .legend-pivot {
+            background-color: var(--primary-color);
         }
-        .alert-error {
-            background: #fef2f2;
-            color: #ef4444;
-            border-left: 4px solid #ef4444;
+        
+        .legend-price {
+            background-color: #ff9800;
         }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        .data-table th {
+            background-color: var(--light-color);
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+        
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+        }
+        
+        .data-table tr:hover {
+            background-color: rgba(26, 115, 232, 0.03);
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--border-color);
+        }
+        
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background-color: rgba(52, 168, 83, 0.1);
+            color: var(--success-color);
+        }
+        
+        .badge-danger {
+            background-color: rgba(234, 67, 53, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .badge-primary {
+            background-color: rgba(26, 115, 232, 0.1);
+            color: var(--primary-color);
+        }
+        
         .modal {
+            display: none;
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: none;
-            justify-content: center;
-            align-items: center;
+            background-color: rgba(0, 0, 0, 0.5);
             z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
+        
         .modal.active {
             display: flex;
-            animation: fadeIn 0.3s ease;
         }
+        
         .modal-content {
-            background: #fff;
-            border-radius: 12px;
-            width: 90%;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
             max-width: 500px;
-            padding: 25px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-        }
-        .modal-title {
-            font-size: 20px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            color: #333;
-        }
-        .modal-footer {
-            margin-top: 20px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-        .slider-container {
-            margin: 20px 0;
-        }
-        .slider {
             width: 100%;
-            height: 6px;
-            background: #e4e6eb;
-            border-radius: 3px;
-            outline: none;
-            -webkit-appearance: none;
-        }
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-            transition: background 0.3s ease;
-        }
-        .slider::-webkit-slider-thumb:hover {
-            background: #5a6edb;
-        }
-        .chart-container {
-            height: 400px;
-            margin: 20px 0;
-        }
-        .stock-list {
-            max-height: 200px;
+            max-height: 90vh;
             overflow-y: auto;
-            border: 1px solid #e4e6eb;
-            border-radius: 8px;
-            margin-top: 10px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
         }
-        .history-list {
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #e4e6eb;
-            border-radius: 8px;
-            margin-top: 10px;
-        }
-        .stock-item, .history-item {
-            padding: 10px 15px;
-            cursor: pointer;
-            transition: background 0.2s ease;
-        }
-        .stock-item:hover, .history-item:hover {
-            background: #f0f2f5;
-        }
-        .stock-item.active, .history-item.active {
-            background: #e0e7ff;
-            color: #667eea;
-            font-weight: 500;
-        }
-        .last-updated {
-            font-size: 12px;
-            color: #999;
-            margin-top: 10px;
-            text-align: right;
-        }
-        .history-item {
+        
+        .modal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #f0f2f5;
+            margin-bottom: 20px;
         }
-        .history-item:last-child {
-            border-bottom: none;
+        
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text-primary);
         }
-        .history-info {
-            flex: 1;
-        }
-        .history-actions {
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
             display: flex;
-            gap: 8px;
-        }
-        .history-actions button {
-            padding: 4px 8px;
-            font-size: 12px;
-            border-radius: 4px;
-        }
-        .loading {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid rgba(102, 126, 234, 0.3);
+            align-items: center;
+            justify-content: center;
             border-radius: 50%;
-            border-top-color: #667eea;
-            animation: spin 1s ease-in-out infinite;
+            transition: background 0.2s;
         }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        
+        .modal-close:hover {
+            background: var(--light-color);
         }
-        /* 响应式适配 */
-        @media (max-width: 768px) {
-            .header {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
-            }
-            .main-content {
-                padding: 20px 15px;
-            }
-            .tabs {
-                overflow-x: auto;
-                white-space: nowrap;
-            }
-            .grid {
-                grid-template-columns: 1fr;
-            }
+        
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            padding-left: 40px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .alert-success {
+            background-color: rgba(52, 168, 83, 0.1);
+            border-left: 4px solid var(--success-color);
+            color: #0d652d;
+        }
+        
+        .alert-info {
+            background-color: rgba(26, 115, 232, 0.1);
+            border-left: 4px solid var(--primary-color);
+            color: var(--primary-dark);
+        }
+        
+        .alert-warning {
+            background-color: rgba(251, 188, 5, 0.1);
+            border-left: 4px solid var(--warning-color);
+            color: #b06000;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        
+        .status-active {
+            background-color: var(--success-color);
+        }
+        
+        .status-inactive {
+            background-color: var(--danger-color);
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--dark-color);
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- 头部 -->
         <div class="header">
-            <h1><i class="fas fa-chart-line"></i> 股票支撑阻力分析工具</h1>
-            <div class="actions">
-                <button id="help-btn" class="btn btn-secondary">
-                    <i class="fas fa-question-circle"></i> 帮助
-                </button>
-                <button id="save-btn" class="btn btn-primary">
-                    <i class="fas fa-save"></i> 保存配置
-                </button>
-                <button id="export-btn" class="btn btn-primary">
-                    <i class="fas fa-download"></i> 导出数据
-                </button>
+            <div class="header-top">
+                <h1><i class="fas fa-chart-line"></i> A股股票支撑点与阻力点预测分析系统</h1>
+                <div class="header-actions">
+                    <button class="btn-icon tooltip" id="save-btn" title="保存当前配置">
+                        <i class="fas fa-save"></i>
+                    </button>
+                    <button class="btn-icon tooltip" id="export-btn" title="导出数据">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="btn-icon tooltip" id="help-btn" title="使用帮助">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                </div>
             </div>
+            <p>基于多种轴心点计算方法，提供加权平均支撑位与阻力位预测，结合K线图技术分析</p>
         </div>
-
-        <!-- 主要内容 -->
+        
         <div class="main-content">
-            <!-- 标签页 -->
-            <div class="tabs">
-                <div class="tab active" data-tab="calculator-tab">计算分析</div>
-                <div class="tab" data-tab="stock-list-tab">股票列表</div>
-                <div class="tab" data-tab="chart-tab">图表分析</div>
-                <div class="tab" data-tab="history-tab">历史记录</div>
-            </div>
-
-            <!-- 计算器标签内容 -->
-            <div id="calculator-tab" class="tab-content active">
-                <div class="grid">
-                    <!-- 价格输入卡片 -->
-                    <div class="card">
-                        <h3><i class="fas fa-coins"></i> 股票价格输入</h3>
-                        <div class="form-group">
-                            <label for="stock-name">股票名称</label>
-                            <input type="text" id="stock-name" class="form-control" placeholder="例如：贵州茅台">
-                        </div>
-                        <div class="form-group">
-                            <label for="stock-code">股票代码</label>
-                            <div style="display: flex; gap: 10px;">
-                                <input type="text" id="stock-code" class="form-control" placeholder="例如：600519" style="flex: 1;">
-                                <button id="fetch-price-btn" class="btn btn-primary" style="white-space: nowrap;">
-                                    <i class="fas fa-sync-alt"></i> 获取行情
-                                </button>
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-database"></i> 股票管理</h2>
+                        <button class="btn-icon" id="add-stock-btn" title="添加股票">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="search-container">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="stock-search" class="form-control search-input" placeholder="搜索股票...">
+                    </div>
+                    
+                    <div class="stock-list-container" id="stock-list">
+                        <!-- 股票列表将通过JavaScript动态生成 -->
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 点击股票查看详细分析，双击可编辑
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-sliders-h"></i> 计算参数</h2>
+                    
+                    <div class="tabs">
+                        <div class="tab active" data-tab="price-input">价格参数</div>
+                        <div class="tab" data-tab="weight-input">权重参数</div>
+                    </div>
+                    
+                    <div id="price-input" class="tab-content active">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="open-price">开盘价</label>
+                                <input type="number" id="open-price" class="form-control" step="0.01" value="92" min="0">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="high-price">最高价</label>
+                                <input type="number" id="high-price" class="form-control" step="0.01" value="97.32" min="0">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="low-price">最低价</label>
+                                <input type="number" id="low-price" class="form-control" step="0.01" value="91.13" min="0">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="close-price">收盘价</label>
+                                <input type="number" id="close-price" class="form-control" step="0.01" value="96.51" min="0">
                             </div>
                         </div>
+                        
                         <div class="form-group">
-                            <label for="open-price">开盘价</label>
-                            <input type="number" step="0.01" id="open-price" class="form-control" placeholder="0.00">
+                            <label class="form-label" for="stock-name">股票名称</label>
+                            <input type="text" id="stock-name" class="form-control" value="雅克科技">
                         </div>
+                        
                         <div class="form-group">
-                            <label for="high-price">最高价</label>
-                            <input type="number" step="0.01" id="high-price" class="form-control" placeholder="0.00">
-                        </div>
-                        <div class="form-group">
-                            <label for="low-price">最低价</label>
-                            <input type="number" step="0.01" id="low-price" class="form-control" placeholder="0.00">
-                        </div>
-                        <div class="form-group">
-                            <label for="close-price">收盘价</label>
-                            <input type="number" step="0.01" id="close-price" class="form-control" placeholder="0.00">
+                            <label class="form-label" for="stock-code">股票代码</label>
+                            <input type="text" id="stock-code" class="form-control" value="002409">
                         </div>
                     </div>
-
-                    <!-- 权重设置卡片 -->
-                    <div class="card">
-                        <h3><i class="fas fa-balance-scale"></i> 计算权重设置</h3>
+                    
+                    <div id="weight-input" class="tab-content">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-lightbulb"></i> 权重值越高，该方法在加权平均中的影响越大
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="weight-a">轴心点PP</label>
+                                <input type="number" id="weight-a" class="form-control" step="0.1" value="1" min="0">
+                                <div class="result-change" style="margin-top: 5px; font-size: 12px;">权重: <span id="weight-a-value">1</span></div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="weight-b">伍迪PP</label>
+                                <input type="number" id="weight-b" class="form-control" step="0.1" value="1" min="0">
+                                <div class="result-change" style="margin-top: 5px; font-size: 12px;">权重: <span id="weight-b-value">1</span></div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="weight-c">包含开盘PP</label>
+                                <input type="number" id="weight-c" class="form-control" step="0.1" value="1" min="0">
+                                <div class="result-change" style="margin-top: 5px; font-size: 12px;">权重: <span id="weight-c-value">1</span></div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label" for="weight-d">德马克PP</label>
+                                <input type="number" id="weight-d" class="form-control" step="0.1" value="1" min="0">
+                                <div class="result-change" style="margin-top: 5px; font-size: 12px;">权重: <span id="weight-d-value">1</span></div>
+                            </div>
+                        </div>
+                        
                         <div class="form-group">
-                            <label for="weight-a">标准方法权重 (A)</label>
-                            <input type="number" step="0.1" id="weight-a" class="form-control" value="1">
-                        </div>
-                        <div class="form-group">
-                            <label for="weight-b">伍迪方法权重 (B)</label>
-                            <input type="number" step="0.1" id="weight-b" class="form-control" value="1">
-                        </div>
-                        <div class="form-group">
-                            <label for="weight-c">包含开盘权重 (C)</label>
-                            <input type="number" step="0.1" id="weight-c" class="form-control" value="1">
-                        </div>
-                        <div class="form-group">
-                            <label for="weight-d">德马克方法权重 (D)</label>
-                            <input type="number" step="0.1" id="weight-d" class="form-control" value="1">
-                        </div>
-                        <div class="slider-container">
-                            <label>统一调整权重</label>
-                            <input type="range" min="0.1" max="3" step="0.1" value="1" id="weight-slider" class="slider">
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">总权重：</span>
-                            <span class="stat-value" id="total-weight">4.0</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">A权重值：</span>
-                            <span class="stat-value" id="weight-a-value">1</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">B权重值：</span>
-                            <span class="stat-value" id="weight-b-value">1</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">C权重值：</span>
-                            <span class="stat-value" id="weight-c-value">1</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">D权重值：</span>
-                            <span class="stat-value" id="weight-d-value">1</span>
+                            <label class="form-label">总权重: <span id="total-weight">4</span></label>
+                            <input type="range" id="weight-slider" class="form-control" min="0" max="10" step="0.1" value="1" style="padding: 0;">
                         </div>
                     </div>
-
-                    <!-- 计算结果卡片 -->
-                    <div class="card">
-                        <h3><i class="fas fa-chart-bar"></i> 分析结果</h3>
-                        <div class="stat-item">
-                            <span class="stat-label">阻力区间：</span>
-                            <span class="stat-value" id="resistance-range">0.00</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">阻力强度：</span>
-                            <span class="stat-value" id="resistance-strength">强</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">波动率：</span>
-                            <span class="stat-value" id="volatility">0.00</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">波动率百分比：</span>
-                            <span class="stat-value" id="volatility-percent">0.0%</span>
-                        </div>
-                        <div class="last-updated" id="last-updated">未更新</div>
-                    </div>
-                </div>
-
-                <!-- 操作按钮 -->
-                <div style="display: flex; gap: 15px; margin-top: 20px;">
-                    <button id="calculate-btn" class="btn btn-primary" style="flex: 1;">
-                        <i class="fas fa-calculator"></i> 计算支撑阻力
+                    
+                    <button id="calculate-btn" class="btn btn-success">
+                        <i class="fas fa-calculator"></i> 计算支撑点与阻力点
                     </button>
-                    <button id="auto-calc-btn" class="btn btn-primary" style="flex: 1;">
-                        <i class="fas fa-brain"></i> 智能分析
-                    </button>
-                    <button id="reset-btn" class="btn btn-secondary" style="flex: 1;">
-                        <i class="fas fa-reset"></i> 重置权重
-                    </button>
-                    <button id="add-stock-btn" class="btn btn-secondary" style="flex: 1;">
-                        <i class="fas fa-plus"></i> 添加股票
-                    </button>
-                </div>
-            </div>
-
-            <!-- 股票列表标签内容 -->
-            <div id="stock-list-tab" class="tab-content">
-                <div class="form-group">
-                    <label for="stock-search">搜索股票</label>
-                    <input type="text" id="stock-search" class="form-control" placeholder="输入股票名称/代码搜索">
-                </div>
-                <div class="stock-list" id="stock-list-container">
-                    <!-- 股票列表动态生成 -->
-                </div>
-            </div>
-
-            <!-- 图表分析标签内容 -->
-            <div id="chart-tab" class="tab-content">
-                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-                    <button class="chart-btn btn btn-secondary active" data-chart-type="line">折线图</button>
-                    <button class="chart-btn btn btn-secondary" data-chart-type="bar">柱状图</button>
-                    <button class="chart-btn btn btn-secondary" data-chart-type="candle">蜡烛图</button>
-                </div>
-                <div class="chart-container">
-                    <canvas id="analysis-chart"></canvas>
-                </div>
-            </div>
-
-            <!-- 历史记录标签内容 -->
-            <div id="history-tab" class="tab-content">
-                <div class="form-group">
-                    <label>历史分析记录</label>
-                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                        <button id="clear-history-btn" class="btn btn-secondary">
-                            <i class="fas fa-trash"></i> 清空记录
+                    
+                    <div class="export-options">
+                        <button id="reset-btn" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-redo"></i> 重置
                         </button>
-                        <button id="export-history-btn" class="btn btn-secondary">
-                            <i class="fas fa-download"></i> 导出记录
+                        <button id="auto-calc-btn" class="btn btn-primary btn-sm">
+                            <i class="fas fa-robot"></i> 智能分析
                         </button>
                     </div>
                 </div>
-                <div class="history-list" id="history-list-container">
-                    <!-- 历史记录动态生成 -->
+            </div>
+            
+            <div class="main-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-chart-bar"></i> 价格分析与预测</h2>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-chart-type="candlestick">K线图</button>
+                            <button class="chart-btn" data-chart-type="line">折线图</button>
+                            <button class="chart-btn" data-chart-type="bar">柱状图</button>
+                        </div>
+                    </div>
+                    
+                    <div class="results-grid">
+                        <div class="result-card pivot">
+                            <div class="result-title">加权平均轴心点</div>
+                            <div class="result-value" id="weighted-pp">95.65</div>
+                            <div class="result-change">当前价格参考点</div>
+                        </div>
+                        
+                        <div class="result-card resistance">
+                            <div class="result-title">第一阻力位 (R1)</div>
+                            <div class="result-value" id="weighted-r1">100.17</div>
+                            <div class="result-change positive">+4.52 (+4.7%)</div>
+                        </div>
+                        
+                        <div class="result-card support">
+                            <div class="result-title">第一支撑位 (S1)</div>
+                            <div class="result-value" id="weighted-s1">91.13</div>
+                            <div class="result-change negative">-4.52 (-4.7%)</div>
+                        </div>
+                        
+                        <div class="result-card resistance">
+                            <div class="result-title">第二阻力位 (R2)</div>
+                            <div class="result-value" id="weighted-r2">103.69</div>
+                            <div class="result-change positive">+8.04 (+8.4%)</div>
+                        </div>
+                        
+                        <div class="result-card support">
+                            <div class="result-title">第二支撑位 (S2)</div>
+                            <div class="result-value" id="weighted-s2">88.61</div>
+                            <div class="result-change negative">-7.04 (-7.4%)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="price-chart"></canvas>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-color legend-pivot"></div>
+                                <span>轴心点</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color legend-resistance"></div>
+                                <span>阻力位</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color legend-support"></div>
+                                <span>支撑位</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color legend-price"></div>
+                                <span>价格区间</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-list-alt"></i> 详细计算结果</h2>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-table-type="pivot">轴心点</button>
+                            <button class="chart-btn" data-table-type="resistance">阻力位</button>
+                            <button class="chart-btn" data-table-type="support">支撑位</button>
+                            <button class="chart-btn" data-table-type="all">全部数据</button>
+                        </div>
+                    </div>
+                    
+                    <div id="pivot-table" class="tab-content active">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>计算方法</th>
+                                    <th>轴心点</th>
+                                    <th>权重</th>
+                                    <th>贡献值</th>
+                                    <th>偏差</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pivot-table-body">
+                                <!-- 数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="resistance-table" class="tab-content">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>计算方法</th>
+                                    <th>第一阻力位 (R1)</th>
+                                    <th>第二阻力位 (R2)</th>
+                                    <th>权重</th>
+                                    <th>突破概率</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resistance-table-body">
+                                <!-- 数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="support-table" class="tab-content">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>计算方法</th>
+                                    <th>第一支撑位 (S1)</th>
+                                    <th>第二支撑位 (S2)</th>
+                                    <th>权重</th>
+                                    <th>跌破概率</th>
+                                </tr>
+                            </thead>
+                            <tbody id="support-table-body">
+                                <!-- 数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="all-table" class="tab-content">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>计算方法</th>
+                                    <th>轴心点</th>
+                                    <th>R1</th>
+                                    <th>S1</th>
+                                    <th>R2</th>
+                                    <th>S2</th>
+                                </tr>
+                            </thead>
+                            <tbody id="all-table-body">
+                                <!-- 数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-lightbulb"></i> 交易建议</h2>
+                        <div class="badge badge-primary" id="risk-level">中等风险</div>
+                    </div>
+                    
+                    <div class="alert alert-success" id="trading-suggestion">
+                        <i class="fas fa-check-circle"></i> <strong>建议:</strong> 当前价格接近轴心点，建议观望等待明确突破方向。如果突破R1(100.17)可考虑买入，如果跌破S1(91.13)可考虑卖出。
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <div class="result-title">当前价格位置</div>
+                            <div class="result-value" id="price-position">轴心点附近</div>
+                            <div class="result-change">相对轴心点: <span id="price-diff">+0.00%</span></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <div class="result-title">支撑强度</div>
+                            <div class="result-value" id="support-strength">中等</div>
+                            <div class="result-change">S1-S2区间宽度: <span id="support-range">2.52</span></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <div class="result-title">阻力强度</div>
+                            <div class="result-value" id="resistance-strength">中等</div>
+                            <div class="result-change">R1-R2区间宽度: <span id="resistance-range">3.52</span></div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <div class="result-title">波动率</div>
+                            <div class="result-value" id="volatility">6.19</div>
+                            <div class="result-change">(高-低)/轴心点: <span id="volatility-percent">6.5%</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
+        
+        <div class="footer">
+            <p>© 2023 A股股票支撑点与阻力点预测分析系统 | 基于Excel计算公式实现 | 数据仅供参考，投资需谨慎</p>
+            <p>最后更新: <span id="last-updated">2023-11-15 14:30</span> | 版本: 2.1.0</p>
+        </div>
     </div>
-
+    
     <!-- 添加股票模态框 -->
-    <div id="add-stock-modal" class="modal">
+    <div class="modal" id="add-stock-modal">
         <div class="modal-content">
-            <div class="modal-title"><i class="fas fa-plus-circle"></i> 添加新股票</div>
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-plus-circle"></i> 添加新股票</h3>
+                <button class="modal-close" id="close-modal-btn">&times;</button>
+            </div>
+            
             <form id="add-stock-form">
                 <div class="form-group">
-                    <label for="new-stock-name">股票名称</label>
-                    <input type="text" id="new-stock-name" class="form-control" required placeholder="例如：贵州茅台">
+                    <label class="form-label" for="new-stock-name">股票名称 *</label>
+                    <input type="text" id="new-stock-name" class="form-control" required>
                 </div>
+                
                 <div class="form-group">
-                    <label for="new-stock-code">股票代码</label>
-                    <input type="text" id="new-stock-code" class="form-control" required placeholder="例如：600519">
+                    <label class="form-label" for="new-stock-code">股票代码 *</label>
+                    <input type="text" id="new-stock-code" class="form-control" required>
                 </div>
-                <div class="form-group">
-                    <label for="new-open-price">开盘价</label>
-                    <input type="number" step="0.01" id="new-open-price" class="form-control" required placeholder="0.00">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="new-open-price">开盘价 *</label>
+                        <input type="number" id="new-open-price" class="form-control" step="0.01" required min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="new-high-price">最高价 *</label>
+                        <input type="number" id="new-high-price" class="form-control" step="0.01" required min="0">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="new-high-price">最高价</label>
-                    <input type="number" step="0.01" id="new-high-price" class="form-control" required placeholder="0.00">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="new-low-price">最低价 *</label>
+                        <input type="number" id="new-low-price" class="form-control" step="0.01" required min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="new-close-price">收盘价 *</label>
+                        <input type="number" id="new-close-price" class="form-control" step="0.01" required min="0">
+                    </div>
                 </div>
+                
                 <div class="form-group">
-                    <label for="new-low-price">最低价</label>
-                    <input type="number" step="0.01" id="new-low-price" class="form-control" required placeholder="0.00">
-                </div>
-                <div class="form-group">
-                    <label for="new-close-price">收盘价</label>
-                    <input type="number" step="0.01" id="new-close-price" class="form-control" required placeholder="0.00">
-                </div>
-                <div class="form-group">
-                    <label for="new-stock-category">股票分类</label>
+                    <label class="form-label" for="new-stock-category">股票类别</label>
                     <select id="new-stock-category" class="form-control">
-                        <option value="主板">主板</option>
-                        <option value="创业板">创业板</option>
-                        <option value="科创板">科创板</option>
-                        <option value="北交所">北交所</option>
+                        <option value="technology">科技</option>
+                        <option value="finance">金融</option>
+                        <option value="manufacturing">制造</option>
+                        <option value="consumption">消费</option>
+                        <option value="medicine">医药</option>
+                        <option value="energy">能源</option>
+                        <option value="other">其他</option>
                     </select>
                 </div>
+                
                 <div class="form-group">
-                    <label for="new-stock-notes">备注</label>
-                    <textarea id="new-stock-notes" class="form-control" rows="2" placeholder="可选"></textarea>
+                    <label class="form-label" for="new-stock-notes">备注</label>
+                    <textarea id="new-stock-notes" class="form-control" rows="3"></textarea>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" id="close-modal-btn" class="btn btn-secondary">取消</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> 保存股票</button>
-                </div>
+                
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save"></i> 保存股票
+                </button>
             </form>
         </div>
     </div>
-
+    
     <!-- 帮助模态框 -->
-    <div id="help-modal" class="modal">
+    <div class="modal" id="help-modal">
         <div class="modal-content">
-            <div class="modal-title"><i class="fas fa-question-circle"></i> 使用帮助</div>
-            <div style="line-height: 1.6;">
-                <p>1. 输入股票的开盘价、最高价、最低价、收盘价，点击「计算支撑阻力」获取分析结果</p>
-                <p>2. 权重设置可调整不同计算方法的占比，也可通过滑块统一调整</p>
-                <p>3. 智能分析会根据价格波动自动调整权重</p>
-                <p>4. 支持快捷键：</p>
-                <ul style="margin-left: 20px; margin-top: 10px;">
-                    <li>Ctrl+S：保存配置</li>
-                    <li>Ctrl+E：导出数据</li>
-                    <li>Ctrl+F：聚焦搜索框</li>
-                    <li>F1：打开帮助</li>
-                </ul>
-                <p>5. 导出的数据为JSON格式，可用于后续分析</p>
-                <p>6. 输入股票代码后点击「获取行情」可自动填充最新价格数据</p>
-                <p>7. 历史记录会自动保存每次的分析结果，可在历史记录标签页查看</p>
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-question-circle"></i> 使用帮助</h3>
+                <button class="modal-close" id="close-help-btn">&times;</button>
             </div>
-            <div class="modal-footer">
-                <button type="button" id="close-help-btn" class="btn btn-primary">我知道了</button>
+            
+            <div class="form-group">
+                <h4>系统功能说明</h4>
+                <p>1. <strong>股票管理</strong>: 添加、编辑、删除股票数据，支持搜索和分类。</p>
+                <p>2. <strong>参数设置</strong>: 调整四种轴心点计算方法的权重，影响最终预测结果。</p>
+                <p>3. <strong>K线图分析</strong>: 可视化展示价格走势和支撑/阻力位。</p>
+                <p>4. <strong>详细数据</strong>: 查看各种计算方法的具体结果和偏差。</p>
+                <p>5. <strong>交易建议</strong>: 基于计算结果提供的投资参考。</p>
+            </div>
+            
+            <div class="form-group">
+                <h4>计算方法说明</h4>
+                <p><strong>轴心点PP</strong>: (最高价 + 最低价 + 收盘价) / 3</p>
+                <p><strong>伍迪PP</strong>: (最高价 + 最低价 + 2 × 收盘价) / 4</p>
+                <p><strong>包含开盘PP</strong>: (开盘价 + 最高价 + 最低价 + 收盘价) / 4</p>
+                <p><strong>德马克PP</strong>: 德马克"中枢" / 4 (如果收盘价＜开盘价，则中枢=最高价 + 2×最低价 + 收盘价，否则中枢=2×最高价 + 最低价 + 收盘价)</p>
+            </div>
+            
+            <div class="form-group">
+                <h4>键盘快捷键</h4>
+                <p><kbd>F1</kbd> - 打开帮助</p>
+                <p><kbd>Ctrl+S</kbd> - 保存配置</p>
+                <p><kbd>Ctrl+E</kbd> - 导出数据</p>
+                <p><kbd>Ctrl+F</kbd> - 搜索股票</p>
             </div>
         </div>
     </div>
 
-    <!-- 核心逻辑脚本 -->
     <script>
-        // 模拟StockManager类
+        // 股票数据管理器
         class StockManager {
             constructor() {
-                this.stocks = JSON.parse(localStorage.getItem('stockPivotConfig'))?.stocks || [];
+                this.stocks = this.loadStocks();
                 this.currentStockId = null;
-                this.nextId = this.stocks.length > 0 ? Math.max(...this.stocks.map(s => s.id)) + 1 : 1;
             }
-
-            addStock(stock) {
-                const newStock = { id: this.nextId++, ...stock };
-                this.stocks.push(newStock);
-                this.currentStockId = newStock.id;
-                return newStock;
-            }
-
-            getStockById(id) {
-                return this.stocks.find(stock => stock.id === id);
-            }
-
-            updateStock(id, data) {
-                const index = this.stocks.findIndex(stock => stock.id === id);
-                if (index !== -1) {
-                    this.stocks[index] = { ...this.stocks[index], ...data };
+            
+            loadStocks() {
+                const saved = localStorage.getItem('stockPivotStocks');
+                if (saved) {
+                    return JSON.parse(saved);
                 }
-            }
-
-            deleteStock(id) {
-                this.stocks = this.stocks.filter(stock => stock.id !== id);
-                if (this.currentStockId === id) {
-                    this.currentStockId = this.stocks.length > 0 ? this.stocks[0].id : null;
-                }
-            }
-        }
-
-        // 历史记录管理器
-        class HistoryManager {
-            constructor() {
-                this.history = JSON.parse(localStorage.getItem('stockAnalysisHistory')) || [];
-                this.nextId = this.history.length > 0 ? Math.max(...this.history.map(h => h.id)) + 1 : 1;
-            }
-
-            // 添加历史记录
-            addHistory(record) {
-                const newRecord = { 
-                    id: this.nextId++, 
-                    timestamp: new Date().toISOString(),
-                    ...record 
-                };
-                this.history.unshift(newRecord);
-                if (this.history.length > 100) {
-                    this.history = this.history.slice(0, 100);
-                }
-                localStorage.setItem('stockAnalysisHistory', JSON.stringify(this.history));
-                return newRecord;
-            }
-
-            // 获取所有历史记录
-            getAllHistory() {
-                return [...this.history];
-            }
-
-            // 根据ID获取记录
-            getHistoryById(id) {
-                return this.history.find(h => h.id === id);
-            }
-
-            // 删除单条记录
-            deleteHistory(id) {
-                this.history = this.history.filter(h => h.id !== id);
-                localStorage.setItem('stockAnalysisHistory', JSON.stringify(this.history));
-            }
-
-            // 清空所有记录
-            clearHistory() {
-                this.history = [];
-                localStorage.removeItem('stockAnalysisHistory');
-            }
-
-            // 导出历史记录
-            exportHistory() {
-                const dataStr = JSON.stringify(this.history, null, 2);
-                const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
-                const exportFileDefaultName = `股票分析历史记录_${new Date().toISOString().split('T')[0]}.json`;
                 
-                const linkElement = document.createElement('a');
-                linkElement.setAttribute('href', dataUri);
-                linkElement.setAttribute('download', exportFileDefaultName);
-                linkElement.click();
+                // 默认股票数据
+                return [
+                    { id: 1, name: "雅克科技", code: "002409", open: 92, high: 97.32, low: 91.13, close: 96.51, category: "technology", notes: "半导体材料", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 2, name: "通富微电", code: "002156", open: 43.45, high: 46.86, low: 42.75, close: 46.86, category: "technology", notes: "封测龙头", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 3, name: "兆易创新", code: "603986", open: 320, high: 320.02, low: 296.7, close: 301.47, category: "technology", notes: "存储芯片", a: 1, b: 1, c: 0, d: 1, date: "2023-11-15" },
+                    { id: 4, name: "北方华创", code: "002371", open: 513, high: 534, low: 511.31, close: 523.88, category: "technology", notes: "半导体设备", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 5, name: "紫光国微", code: "002049", open: 91.99, high: 91.99, low: 82.85, close: 86.04, category: "technology", notes: "安全芯片", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 6, name: "中国卫星", code: "600118", open: 102.7, high: 106.9, low: 99.41, close: 101.9, category: "technology", notes: "卫星导航", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 7, name: "工业富联", code: "601138", open: 61.2, high: 64, low: 61.2, close: 63, category: "technology", notes: "工业互联网", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" },
+                    { id: 8, name: "华天科技", code: "002185", open: 12.05, high: 12.84, low: 11.92, close: 12.7, category: "technology", notes: "芯片封测", a: 1, b: 1, c: 1, d: 1, date: "2023-11-15" }
+                ];
+            }
+            
+            saveStocks() {
+                localStorage.setItem('stockPivotStocks', JSON.stringify(this.stocks));
+            }
+            
+            addStock(stock) {
+                const newId = this.stocks.length > 0 ? Math.max(...this.stocks.map(s => s.id)) + 1 : 1;
+                stock.id = newId;
+                stock.date = stock.date || new Date().toISOString().split('T')[0];
+                stock.a = stock.a || 1;
+                stock.b = stock.b || 1;
+                stock.c = stock.c || 1;
+                stock.d = stock.d || 1;
+                
+                this.stocks.push(stock);
+                this.saveStocks();
+                return stock;
+            }
+            
+            updateStock(id, updates) {
+                const index = this.stocks.findIndex(s => s.id === id);
+                if (index !== -1) {
+                    this.stocks[index] = { ...this.stocks[index], ...updates };
+                    this.saveStocks();
+                    return true;
+                }
+                return false;
+            }
+            
+            deleteStock(id) {
+                const index = this.stocks.findIndex(s => s.id === id);
+                if (index !== -1) {
+                    this.stocks.splice(index, 1);
+                    this.saveStocks();
+                    return true;
+                }
+                return false;
+            }
+            
+            getStock(id) {
+                return this.stocks.find(s => s.id === id);
+            }
+            
+            searchStocks(query) {
+                if (!query) return this.stocks;
+                
+                const lowerQuery = query.toLowerCase();
+                return this.stocks.filter(stock => 
+                    stock.name.toLowerCase().includes(lowerQuery) || 
+                    stock.code.toLowerCase().includes(lowerQuery) ||
+                    stock.category.toLowerCase().includes(lowerQuery)
+                );
             }
         }
-
-        // 模拟ChartManager类
-        class ChartManager {
-            constructor() {
-                this.chart = null;
-                this.initChart();
+        
+        // 计算引擎
+        class PivotCalculator {
+            static calculate(open, high, low, close, a, b, c, d) {
+                // 计算轴心点
+                const pivotPP = (high + low + close) / 3;
+                const woodiePP = (high + low + 2 * close) / 4;
+                const includeOpenPP = (open + high + low + close) / 4;
+                
+                // 德马克"中枢"
+                let demarkCentral;
+                if (close < open) {
+                    demarkCentral = high + 2 * low + close;
+                } else {
+                    demarkCentral = 2 * high + low + close;
+                }
+                
+                const demarkPP = demarkCentral / 4;
+                
+                // 计算第一阻力位
+                const r1 = 2 * pivotPP - low;
+                const r1Woodie = 2 * woodiePP - low;
+                const r1IncludeOpen = 2 * includeOpenPP - low;
+                const r1Demark = 2 * demarkPP - low;
+                
+                // 计算第一支撑位
+                const s1 = 2 * pivotPP - high;
+                const s1Woodie = 2 * woodiePP - high;
+                const s1IncludeOpen = 2 * includeOpenPP - high;
+                const s1Demark = 2 * demarkPP - high;
+                
+                // 计算第二阻力位
+                const r2 = pivotPP + (r1 - s1);
+                const r2Woodie = woodiePP + (r1 - s1);
+                const r2IncludeOpen = includeOpenPP + (r1 - s1);
+                const r2Demark = demarkPP + (r1 - s1);
+                
+                // 计算第二支撑位
+                const s2 = pivotPP - (r1 - s1);
+                const s2Woodie = woodiePP - (r1 - s1);
+                const s2IncludeOpen = includeOpenPP - (r1 - s1);
+                const s2Demark = demarkPP - (r1 - s1);
+                
+                // 计算加权平均值
+                const totalWeight = a + b + c + d;
+                
+                const weightedPP = (pivotPP * a + woodiePP * b + includeOpenPP * c + demarkPP * d) / totalWeight;
+                const weightedR1 = (r1 * a + r1Woodie * b + r1IncludeOpen * c + r1Demark * d) / totalWeight;
+                const weightedS1 = (s1 * a + s1Woodie * b + s1IncludeOpen * c + s1Demark * d) / totalWeight;
+                const weightedR2 = (r2 * a + r2Woodie * b + r2IncludeOpen * c + r2Demark * d) / totalWeight;
+                const weightedS2 = (s2 * a + s2Woodie * b + s2IncludeOpen * c + s2Demark * d) / totalWeight;
+                
+                return {
+                    pivotPP, woodiePP, includeOpenPP, demarkPP,
+                    r1, r1Woodie, r1IncludeOpen, r1Demark,
+                    s1, s1Woodie, s1IncludeOpen, s1Demark,
+                    r2, r2Woodie, r2IncludeOpen, r2Demark,
+                    s2, s2Woodie, s2IncludeOpen, s2Demark,
+                    weightedPP, weightedR1, weightedS1, weightedR2, weightedS2,
+                    totalWeight
+                };
             }
-
-            initChart() {
-                const ctx = document.getElementById('analysis-chart').getContext('2d');
-                this.chart = new Chart(ctx, {
+            
+            static getTradingSuggestion(price, weightedPP, weightedR1, weightedS1, weightedR2, weightedS2) {
+                const diffToPP = ((price - weightedPP) / weightedPP * 100).toFixed(2);
+                const diffToR1 = ((weightedR1 - price) / price * 100).toFixed(2);
+                const diffToS1 = ((price - weightedS1) / price * 100).toFixed(2);
+                
+                let suggestion = "";
+                let riskLevel = "中等风险";
+                
+                if (price > weightedR1) {
+                    suggestion = `价格已突破第一阻力位(${weightedR1.toFixed(2)})，上涨趋势明显，可考虑买入或持有。下一目标位R2(${weightedR2.toFixed(2)})。`;
+                    riskLevel = "高风险";
+                } else if (price < weightedS1) {
+                    suggestion = `价格已跌破第一支撑位(${weightedS1.toFixed(2)})，下跌趋势明显，建议卖出或观望。下一支撑位S2(${weightedS2.toFixed(2)})。`;
+                    riskLevel = "高风险";
+                } else if (price > weightedPP && price < weightedR1) {
+                    suggestion = `价格在轴心点(${weightedPP.toFixed(2)})和第一阻力位(${weightedR1.toFixed(2)})之间，偏多头，可考虑轻仓买入，止损设在S1(${weightedS1.toFixed(2)})。`;
+                    riskLevel = "中等风险";
+                } else if (price < weightedPP && price > weightedS1) {
+                    suggestion = `价格在轴心点(${weightedPP.toFixed(2)})和第一支撑位(${weightedS1.toFixed(2)})之间，偏空头，建议观望或轻仓卖出，止损设在R1(${weightedR1.toFixed(2)})。`;
+                    riskLevel = "中等风险";
+                } else {
+                    suggestion = `价格接近轴心点(${weightedPP.toFixed(2)})，方向不明，建议观望等待明确突破。`;
+                    riskLevel = "低风险";
+                }
+                
+                return { suggestion, riskLevel, diffToPP, diffToR1, diffToS1 };
+            }
+        }
+        
+        // 图表管理器
+        class ChartManager {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.chart = null;
+                this.chartType = 'candlestick';
+            }
+            
+            createChart(data, supportResistance) {
+                if (this.chart) {
+                    this.chart.destroy();
+                }
+                
+                const chartData = this.prepareData(data, supportResistance);
+                const config = this.getChartConfig(chartData);
+                
+                this.chart = new Chart(this.ctx, config);
+            }
+            
+            prepareData(data, supportResistance) {
+                const { open, high, low, close, date } = data;
+                const { weightedPP, weightedR1, weightedS1, weightedR2, weightedS2 } = supportResistance;
+                
+                // 创建K线数据
+                const candleData = [{
+                    x: date || new Date(),
+                    o: open,
+                    h: high,
+                    l: low,
+                    c: close
+                }];
+                
+                // 创建支撑阻力水平线数据
+                const levels = [
+                    { value: weightedR2, label: 'R2', color: 'rgba(52, 168, 83, 0.8)' },
+                    { value: weightedR1, label: 'R1', color: 'rgba(52, 168, 83, 0.6)' },
+                    { value: weightedPP, label: 'PP', color: 'rgba(26, 115, 232, 0.8)' },
+                    { value: weightedS1, label: 'S1', color: 'rgba(234, 67, 53, 0.6)' },
+                    { value: weightedS2, label: 'S2', color: 'rgba(234, 67, 53, 0.8)' }
+                ];
+                
+                return { candleData, levels };
+            }
+            
+            getChartConfig(data) {
+                const { candleData, levels } = data;
+                
+                // 创建水平线数据集
+                const levelDatasets = levels.map(level => ({
                     type: 'line',
+                    label: level.label,
+                    data: [{ x: candleData[0].x, y: level.value }, { x: new Date(candleData[0].x.getTime() + 86400000), y: level.value }],
+                    borderColor: level.color,
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0
+                }));
+                
+                const config = {
+                    type: 'bar',
                     data: {
-                        labels: ['支撑1', '支撑2', 'PP', '阻力1', '阻力2'],
-                        datasets: [{
-                            label: '价格',
-                            data: [0, 0, 0, 0, 0],
-                            borderColor: '#667eea',
-                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                            tension: 0.3,
-                            fill: true
-                        }]
+                        datasets: [
+                            {
+                                type: 'candlestick',
+                                label: '价格',
+                                data: candleData,
+                                color: {
+                                    up: '#34a853',
+                                    down: '#ea4335',
+                                    unchanged: '#5f6368'
+                                }
+                            },
+                            ...levelDatasets
+                        ]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: {
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false
-                            },
-                            legend: {
-                                position: 'top',
-                            }
-                        },
                         scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'day'
+                                }
+                            },
                             y: {
                                 beginAtZero: false,
                                 title: {
                                     display: true,
-                                    text: '价格 (元)'
+                                    text: '价格'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.dataset.type === 'candlestick') {
+                                            const point = context.raw;
+                                            label += `开: ${point.o}, 高: ${point.h}, 低: ${point.l}, 收: ${point.c}`;
+                                        } else {
+                                            label += context.parsed.y.toFixed(2);
+                                        }
+                                        return label;
+                                    }
                                 }
                             }
                         }
                     }
-                });
-            }
-
-            changeChartType(type) {
-                if (type === 'line') {
-                    this.chart.config.type = 'line';
-                } else if (type === 'bar') {
-                    this.chart.config.type = 'bar';
-                } else if (type === 'candle') {
-                    this.chart.config.type = 'bar';
-                }
-                this.chart.update();
-            }
-
-            updateChartData(data) {
-                this.chart.data.datasets[0].data = data;
-                this.chart.update();
-            }
-        }
-
-        // ========== 优化后的股票行情API调用类 ==========
-        class StockApiService {
-            constructor() {
-                // API基础地址（熊大财经，无需认证）
-                this.apiUrl = 'https://api.doctorxiong.club/v1/stock';
-                // 缓存数据，避免频繁调用API（5分钟有效期）
-                this.cache = {};
-                this.cacheExpire = 5 * 60 * 1000; // 5分钟
-            }
-
-            // 格式化股票代码（补全市场后缀）
-            formatStockCode(code) {
-                if (!code) return '';
-                // 移除可能的后缀
-                code = code.replace(/\.(SH|SZ)$/i, '');
+                };
                 
-                // 自动补全市场后缀
-                if (code.startsWith('6')) return `${code}.SH`; // 沪市
-                if (code.startsWith('0') || code.startsWith('3')) return `${code}.SZ`; // 深市
-                return code;
+                return config;
             }
-
-            // 获取股票最新价格（核心方法）
-            async fetchStockPrice(code) {
-                try {
-                    // 1. 校验股票代码
-                    if (!code) throw new Error('请输入股票代码');
-                    const cleanCode = code.trim();
-                    
-                    // 2. 检查缓存
-                    const cacheKey = cleanCode;
-                    if (this.cache[cacheKey] && Date.now() - this.cache[cacheKey].timestamp < this.cacheExpire) {
-                        console.log('使用缓存数据:', this.cache[cacheKey].data);
-                        return this.cache[cacheKey].data;
-                    }
-                    
-                    // 3. 发送GET请求到API
-                    const response = await axios.get(this.apiUrl, {
-                        params: { code: cleanCode },
-                        timeout: 8000 // 设置8秒超时
-                    });
-
-                    // 4. 解析返回数据
-                    if (response.data && response.data.code === 200 && response.data.data) {
-                        const stockData = response.data.data;
-                        const result = {
-                            name: stockData.name || '',       // 股票名称
-                            open: stockData.open || 0,       // 开盘价
-                            high: stockData.high || 0,       // 最高价
-                            low: stockData.low || 0,         // 最低价
-                            close: stockData.current || 0,   // 当前价（收盘价）
-                            preClose: stockData.preClose || 0 // 昨收价
-                        };
-                        
-                        // 5. 存入缓存
-                        this.cache[cacheKey] = {
-                            timestamp: Date.now(),
-                            data: result
-                        };
-                        
-                        return result;
-                    } else {
-                        throw new Error('未获取到股票数据，请检查股票代码是否正确');
-                    }
-                } catch (error) {
-                    console.error('API调用失败:', error);
-                    // 统一抛出友好错误
-                    if (error.code === 'ECONNABORTED') {
-                        throw new Error('请求超时，请检查网络连接');
-                    } else if (error.response && error.response.status === 404) {
-                        throw new Error('API地址不存在，请检查配置');
-                    } else if (error.response && error.response.status === 500) {
-                        throw new Error('服务器错误，请稍后再试');
-                    } else {
-                        throw new Error(error.message || '获取股票价格失败，请检查代码或网络');
-                    }
+            
+            changeChartType(type) {
+                this.chartType = type;
+                if (this.chart) {
+                    this.chart.config.type = type === 'candlestick' ? 'bar' : type;
+                    this.chart.update();
                 }
             }
         }
-
-        // 主应用类
+        
+        // 应用主类
         class StockPivotApp {
             constructor() {
                 this.stockManager = new StockManager();
-                this.chartManager = new ChartManager();
-                this.historyManager = new HistoryManager();
-                this.stockApiService = new StockApiService(); // 初始化优化后的API服务
+                this.chartManager = new ChartManager('price-chart');
                 this.currentCalculations = null;
-                this.bindEvents();
-                this.updateWeightDisplay();
-                this.loadLastSelectedStock();
-                this.setupKeyboardShortcuts();
-                this.updateLastUpdated();
-                this.renderHistoryList();
+                this.init();
             }
-
+            
+            init() {
+                this.renderStockList();
+                this.bindEvents();
+                this.loadLastSelectedStock();
+                this.updateLastUpdated();
+                
+                // 设置键盘快捷键
+                this.setupKeyboardShortcuts();
+            }
+            
+            renderStockList(filter = "") {
+                const stockListElement = document.getElementById("stock-list");
+                const stocks = this.stockManager.searchStocks(filter);
+                
+                if (stocks.length === 0) {
+                    stockListElement.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-database"></i>
+                            <h3>没有找到股票</h3>
+                            <p>点击右上角"+"按钮添加新股票</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                stockListElement.innerHTML = stocks.map(stock => `
+                    <div class="stock-item ${this.stockManager.currentStockId === stock.id ? 'active' : ''}" data-id="${stock.id}">
+                        <div class="stock-info">
+                            <div class="stock-name">${stock.name} <small>(${stock.code})</small></div>
+                            <div class="stock-prices">
+                                <div class="stock-price-item">
+                                    <div class="stock-price-label">开</div>
+                                    <div class="stock-price-value">${stock.open.toFixed(2)}</div>
+                                </div>
+                                <div class="stock-price-item">
+                                    <div class="stock-price-label">高</div>
+                                    <div class="stock-price-value">${stock.high.toFixed(2)}</div>
+                                </div>
+                                <div class="stock-price-item">
+                                    <div class="stock-price-label">低</div>
+                                    <div class="stock-price-value">${stock.low.toFixed(2)}</div>
+                                </div>
+                                <div class="stock-price-item">
+                                    <div class="stock-price-label">收</div>
+                                    <div class="stock-price-value">${stock.close.toFixed(2)}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stock-actions">
+                            <button class="btn-icon tooltip edit-stock-btn" data-id="${stock.id}" title="编辑">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-icon tooltip delete-stock-btn" data-id="${stock.id}" title="删除">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // 绑定股票点击事件
+                document.querySelectorAll('.stock-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        if (!e.target.closest('.stock-actions')) {
+                            const id = parseInt(item.dataset.id);
+                            this.selectStock(id);
+                        }
+                    });
+                    
+                    item.addEventListener('dblclick', (e) => {
+                        if (!e.target.closest('.stock-actions')) {
+                            const id = parseInt(item.dataset.id);
+                            this.editStock(id);
+                        }
+                    });
+                });
+                
+                // 绑定编辑和删除按钮事件
+                document.querySelectorAll('.edit-stock-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = parseInt(btn.dataset.id);
+                        this.editStock(id);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-stock-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = parseInt(btn.dataset.id);
+                        this.deleteStock(id);
+                    });
+                });
+            }
+            
+            selectStock(id) {
+                const stock = this.stockManager.getStock(id);
+                if (!stock) return;
+                
+                this.stockManager.currentStockId = id;
+                
+                // 更新表单
+                document.getElementById('stock-name').value = stock.name;
+                document.getElementById('stock-code').value = stock.code;
+                document.getElementById('open-price').value = stock.open;
+                document.getElementById('high-price').value = stock.high;
+                document.getElementById('low-price').value = stock.low;
+                document.getElementById('close-price').value = stock.close;
+                document.getElementById('weight-a').value = stock.a || 1;
+                document.getElementById('weight-b').value = stock.b || 1;
+                document.getElementById('weight-c').value = stock.c || 1;
+                document.getElementById('weight-d').value = stock.d || 1;
+                
+                // 更新权重显示
+                this.updateWeightDisplay();
+                
+                // 重新渲染股票列表以更新选中状态
+                this.renderStockList(document.getElementById('stock-search').value);
+                
+                // 计算
+                this.calculate();
+            }
+            
+            editStock(id) {
+                const stock = this.stockManager.getStock(id);
+                if (!stock) return;
+                
+                // 填充模态框表单
+                document.getElementById('new-stock-name').value = stock.name;
+                document.getElementById('new-stock-code').value = stock.code;
+                document.getElementById('new-open-price').value = stock.open;
+                document.getElementById('new-high-price').value = stock.high;
+                document.getElementById('new-low-price').value = stock.low;
+                document.getElementById('new-close-price').value = stock.close;
+                document.getElementById('new-stock-category').value = stock.category || 'technology';
+                document.getElementById('new-stock-notes').value = stock.notes || '';
+                
+                // 修改模态框标题和提交按钮
+                document.querySelector('#add-stock-modal .modal-title').innerHTML = '<i class="fas fa-edit"></i> 编辑股票';
+                document.querySelector('#add-stock-modal button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> 更新股票';
+                
+                // 显示模态框
+                document.getElementById('add-stock-modal').classList.add('active');
+                
+                // 修改表单提交处理
+                const form = document.getElementById('add-stock-form');
+                const originalSubmit = form.onsubmit;
+                
+                form.onsubmit = (e) => {
+                    e.preventDefault();
+                    
+                    const updatedStock = {
+                        name: document.getElementById('new-stock-name').value,
+                        code: document.getElementById('new-stock-code').value,
+                        open: parseFloat(document.getElementById('new-open-price').value),
+                        high: parseFloat(document.getElementById('new-high-price').value),
+                        low: parseFloat(document.getElementById('new-low-price').value),
+                        close: parseFloat(document.getElementById('new-close-price').value),
+                        category: document.getElementById('new-stock-category').value,
+                        notes: document.getElementById('new-stock-notes').value,
+                        a: stock.a || 1,
+                        b: stock.b || 1,
+                        c: stock.c || 1,
+                        d: stock.d || 1
+                    };
+                    
+                    if (this.stockManager.updateStock(id, updatedStock)) {
+                        this.renderStockList(document.getElementById('stock-search').value);
+                        this.selectStock(id);
+                        this.hideModal('add-stock-modal');
+                        this.showAlert('股票更新成功!', 'success');
+                    }
+                    
+                    form.onsubmit = originalSubmit;
+                };
+            }
+            
+            deleteStock(id) {
+                if (confirm('确定要删除这只股票吗？')) {
+                    if (this.stockManager.deleteStock(id)) {
+                        if (this.stockManager.currentStockId === id) {
+                            this.stockManager.currentStockId = null;
+                            this.clearForm();
+                        }
+                        this.renderStockList(document.getElementById('stock-search').value);
+                        this.showAlert('股票删除成功!', 'success');
+                    }
+                }
+            }
+            
             calculate() {
-                // 模拟计算逻辑
+                // 获取输入值
                 const open = parseFloat(document.getElementById("open-price").value) || 0;
                 const high = parseFloat(document.getElementById("high-price").value) || 0;
                 const low = parseFloat(document.getElementById("low-price").value) || 0;
                 const close = parseFloat(document.getElementById("close-price").value) || 0;
-                const stockName = document.getElementById("stock-name").value || "未知股票";
-                const stockCode = document.getElementById("stock-code").value || "未知代码";
-
-                // 计算PP（枢轴点）和支撑阻力
-                const pp = (high + low + close) / 3;
-                const r1 = 2 * pp - low;
-                const r2 = pp + (high - low);
-                const s1 = 2 * pp - high;
-                const s2 = pp - (high - low);
-
-                // 加权计算
-                const a = parseFloat(document.getElementById("weight-a").value) || 1;
-                const b = parseFloat(document.getElementById("weight-b").value) || 1;
-                const c = parseFloat(document.getElementById("weight-c").value) || 1;
-                const d = parseFloat(document.getElementById("weight-d").value) || 1;
                 
-                const totalWeight = a + b + c + d;
-                const weightedPP = (pp*a + ((high + low + open + close)/4)*b + ((open + high + low + close)/4)*c + ((high + low)/2)*d) / totalWeight;
-                const weightedR1 = (r1*a + (pp + (high - low))*b + (weightedPP + (high - low))*c + (2*((high + low)/2) - low)*d) / totalWeight;
-                const weightedR2 = (r2*a + (pp + 2*(high - low))*b + (weightedPP + 2*(high - low))*c + (3*((high + low)/2) - 2*low)*d) / totalWeight;
-
-                this.currentCalculations = {
-                    pp, r1, r2, s1, s2,
-                    weightedPP, weightedR1, weightedR2
+                const a = parseFloat(document.getElementById("weight-a").value) || 0;
+                const b = parseFloat(document.getElementById("weight-b").value) || 0;
+                const c = parseFloat(document.getElementById("weight-c").value) || 0;
+                const d = parseFloat(document.getElementById("weight-d").value) || 0;
+                
+                // 计算
+                const results = PivotCalculator.calculate(open, high, low, close, a, b, c, d);
+                this.currentCalculations = results;
+                
+                // 更新结果卡片
+                document.getElementById("weighted-pp").textContent = results.weightedPP.toFixed(2);
+                document.getElementById("weighted-r1").textContent = results.weightedR1.toFixed(2);
+                document.getElementById("weighted-s1").textContent = results.weightedS1.toFixed(2);
+                document.getElementById("weighted-r2").textContent = results.weightedR2.toFixed(2);
+                document.getElementById("weighted-s2").textContent = results.weightedS2.toFixed(2);
+                
+                // 更新百分比变化
+                const pp = results.weightedPP;
+                const r1Change = ((results.weightedR1 - pp) / pp * 100).toFixed(2);
+                const s1Change = ((results.weightedS1 - pp) / pp * 100).toFixed(2);
+                const r2Change = ((results.weightedR2 - pp) / pp * 100).toFixed(2);
+                const s2Change = ((results.weightedS2 - pp) / pp * 100).toFixed(2);
+                
+                document.querySelector('#weighted-r1 + .result-change').innerHTML = 
+                    `${r1Change >= 0 ? '+' : ''}${r1Change}%`;
+                document.querySelector('#weighted-s1 + .result-change').innerHTML = 
+                    `${s1Change >= 0 ? '+' : ''}${s1Change}%`;
+                document.querySelector('#weighted-r2 + .result-change').innerHTML = 
+                    `${r2Change >= 0 ? '+' : ''}${r2Change}%`;
+                document.querySelector('#weighted-s2 + .result-change').innerHTML = 
+                    `${s2Change >= 0 ? '+' : ''}${s2Change}%`;
+                
+                // 更新图表
+                const stockData = {
+                    open, high, low, close,
+                    date: new Date()
                 };
-
+                
+                const supportResistance = {
+                    weightedPP: results.weightedPP,
+                    weightedR1: results.weightedR1,
+                    weightedS1: results.weightedS1,
+                    weightedR2: results.weightedR2,
+                    weightedS2: results.weightedS2
+                };
+                
+                this.chartManager.createChart(stockData, supportResistance);
+                
+                // 更新详细表格
+                this.updateDetailTables(results);
+                
+                // 更新交易建议
+                this.updateTradingSuggestions(close, results);
+                
+                // 保存当前股票的计算权重
+                if (this.stockManager.currentStockId) {
+                    this.stockManager.updateStock(this.stockManager.currentStockId, {
+                        a, b, c, d
+                    });
+                }
+            }
+            
+            updateDetailTables(results) {
+                // 更新轴心点表格
+                const pivotTableBody = document.getElementById("pivot-table-body");
+                const methods = [
+                    { name: "轴心点PP", value: results.pivotPP, weight: parseFloat(document.getElementById("weight-a").value) || 0 },
+                    { name: "伍迪PP", value: results.woodiePP, weight: parseFloat(document.getElementById("weight-b").value) || 0 },
+                    { name: "包含开盘PP", value: results.includeOpenPP, weight: parseFloat(document.getElementById("weight-c").value) || 0 },
+                    { name: "德马克PP", value: results.demarkPP, weight: parseFloat(document.getElementById("weight-d").value) || 0 }
+                ];
+                
+                const weightedPP = results.weightedPP;
+                
+                pivotTableBody.innerHTML = methods.map(method => {
+                    const contribution = method.value * method.weight;
+                    const deviation = ((method.value - weightedPP) / weightedPP * 100).toFixed(2);
+                    return `
+                        <tr>
+                            <td>${method.name}</td>
+                            <td>${method.value.toFixed(2)}</td>
+                            <td>${method.weight.toFixed(1)}</td>
+                            <td>${contribution.toFixed(2)}</td>
+                            <td class="${deviation >= 0 ? 'positive' : 'negative'}">${deviation >= 0 ? '+' : ''}${deviation}%</td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                // 更新阻力位表格
+                const resistanceTableBody = document.getElementById("resistance-table-body");
+                const resistanceMethods = [
+                    { name: "标准阻力位", r1: results.r1, r2: results.r2 },
+                    { name: "伍迪修正", r1: results.r1Woodie, r2: results.r2Woodie },
+                    { name: "开盘修正", r1: results.r1IncludeOpen, r2: results.r2IncludeOpen },
+                    { name: "德马克修正", r1: results.r1Demark, r2: results.r2Demark }
+                ];
+                
+                resistanceTableBody.innerHTML = resistanceMethods.map(method => {
+                    const weight = resistanceMethods.indexOf(method) === 0 ? parseFloat(document.getElementById("weight-a").value) || 0 :
+                                  resistanceMethods.indexOf(method) === 1 ? parseFloat(document.getElementById("weight-b").value) || 0 :
+                                  resistanceMethods.indexOf(method) === 2 ? parseFloat(document.getElementById("weight-c").value) || 0 :
+                                  parseFloat(document.getElementById("weight-d").value) || 0;
+                    
+                    const breakProbability = (50 + (method.r1 - results.weightedR1) / results.weightedR1 * 25).toFixed(1);
+                    return `
+                        <tr>
+                            <td>${method.name}</td>
+                            <td>${method.r1.toFixed(2)}</td>
+                            <td>${method.r2.toFixed(2)}</td>
+                            <td>${weight.toFixed(1)}</td>
+                            <td>${Math.min(100, Math.max(0, breakProbability))}%</td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                // 更新支撑位表格
+                const supportTableBody = document.getElementById("support-table-body");
+                const supportMethods = [
+                    { name: "标准支撑位", s1: results.s1, s2: results.s2 },
+                    { name: "伍迪修正", s1: results.s1Woodie, s2: results.s2Woodie },
+                    { name: "开盘修正", s1: results.s1IncludeOpen, s2: results.s2IncludeOpen },
+                    { name: "德马克修正", s1: results.s1Demark, s2: results.s2Demark }
+                ];
+                
+                supportTableBody.innerHTML = supportMethods.map(method => {
+                    const weight = supportMethods.indexOf(method) === 0 ? parseFloat(document.getElementById("weight-a").value) || 0 :
+                                  supportMethods.indexOf(method) === 1 ? parseFloat(document.getElementById("weight-b").value) || 0 :
+                                  supportMethods.indexOf(method) === 2 ? parseFloat(document.getElementById("weight-c").value) || 0 :
+                                  parseFloat(document.getElementById("weight-d").value) || 0;
+                    
+                    const breakProbability = (50 - (method.s1 - results.weightedS1) / results.weightedS1 * 25).toFixed(1);
+                    return `
+                        <tr>
+                            <td>${method.name}</td>
+                            <td>${method.s1.toFixed(2)}</td>
+                            <td>${method.s2.toFixed(2)}</td>
+                            <td>${weight.toFixed(1)}</td>
+                            <td>${Math.min(100, Math.max(0, breakProbability))}%</td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                // 更新全部数据表格
+                const allTableBody = document.getElementById("all-table-body");
+                allTableBody.innerHTML = `
+                    <tr>
+                        <td>标准方法</td>
+                        <td>${results.pivotPP.toFixed(2)}</td>
+                        <td>${results.r1.toFixed(2)}</td>
+                        <td>${results.s1.toFixed(2)}</td>
+                        <td>${results.r2.toFixed(2)}</td>
+                        <td>${results.s2.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td>伍迪修正</td>
+                        <td>${results.woodiePP.toFixed(2)}</td>
+                        <td>${results.r1Woodie.toFixed(2)}</td>
+                        <td>${results.s1Woodie.toFixed(2)}</td>
+                        <td>${results.r2Woodie.toFixed(2)}</td>
+                        <td>${results.s2Woodie.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td>开盘修正</td>
+                        <td>${results.includeOpenPP.toFixed(2)}</td>
+                        <td>${results.r1IncludeOpen.toFixed(2)}</td>
+                        <td>${results.s1IncludeOpen.toFixed(2)}</td>
+                        <td>${results.r2IncludeOpen.toFixed(2)}</td>
+                        <td>${results.s2IncludeOpen.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                        <td>德马克修正</td>
+                        <td>${results.demarkPP.toFixed(2)}</td>
+                        <td>${results.r1Demark.toFixed(2)}</td>
+                        <td>${results.s1Demark.toFixed(2)}</td>
+                        <td>${results.r2Demark.toFixed(2)}</td>
+                        <td>${results.s2Demark.toFixed(2)}</td>
+                    </tr>
+                `;
+            }
+            
+            updateTradingSuggestions(price, results) {
+                const suggestion = PivotCalculator.getTradingSuggestion(
+                    price, 
+                    results.weightedPP, 
+                    results.weightedR1, 
+                    results.weightedS1, 
+                    results.weightedR2, 
+                    results.weightedS2
+                );
+                
+                // 更新交易建议
+                document.getElementById('trading-suggestion').innerHTML = 
+                    `<i class="fas fa-check-circle"></i> <strong>建议:</strong> ${suggestion.suggestion}`;
+                
+                // 更新风险等级
+                document.getElementById('risk-level').textContent = suggestion.riskLevel;
+                
+                // 更新价格位置
+                const priceDiff = ((price - results.weightedPP) / results.weightedPP * 100).toFixed(2);
+                let pricePosition = "轴心点附近";
+                if (price > results.weightedR1) pricePosition = "突破R1";
+                else if (price > results.weightedPP && price < results.weightedR1) pricePosition = "R1与PP之间";
+                else if (price < results.weightedPP && price > results.weightedS1) pricePosition = "PP与S1之间";
+                else if (price < results.weightedS1) pricePosition = "跌破S1";
+                
+                document.getElementById('price-position').textContent = pricePosition;
+                document.getElementById('price-diff').textContent = `${priceDiff >= 0 ? '+' : ''}${priceDiff}%`;
+                document.getElementById('price-diff').className = `result-change ${priceDiff >= 0 ? 'positive' : 'negative'}`;
+                
+                // 更新支撑强度
+                const supportRange = (results.weightedS1 - results.weightedS2).toFixed(2);
+                let supportStrength = "强";
+                if (supportRange < 2) supportStrength = "弱";
+                else if (supportRange < 5) supportStrength = "中等";
+                
+                document.getElementById('support-strength').textContent = supportStrength;
+                document.getElementById('support-range').textContent = supportRange;
+                
                 // 更新阻力强度
-                const resistanceRange = (weightedR2 - weightedR1).toFixed(2);
+                const resistanceRange = (results.weightedR2 - results.weightedR1).toFixed(2);
                 let resistanceStrength = "强";
                 if (resistanceRange < 2) resistanceStrength = "弱";
                 else if (resistanceRange < 5) resistanceStrength = "中等";
@@ -915,35 +1905,13 @@
                 document.getElementById('resistance-range').textContent = resistanceRange;
                 
                 // 更新波动率
+                const high = parseFloat(document.getElementById("high-price").value) || 0;
+                const low = parseFloat(document.getElementById("low-price").value) || 0;
                 const volatility = (high - low).toFixed(2);
-                const volatilityPercent = ((high - low) / weightedPP * 100).toFixed(1);
+                const volatilityPercent = ((high - low) / results.weightedPP * 100).toFixed(1);
                 
                 document.getElementById('volatility').textContent = volatility;
                 document.getElementById('volatility-percent').textContent = `${volatilityPercent}%`;
-
-                // 更新图表
-                this.chartManager.updateChartData([s2, s1, weightedPP, weightedR1, weightedR2]);
-
-                // 保存到历史记录
-                this.saveToHistory({
-                    stockName,
-                    stockCode,
-                    prices: { open, high, low, close },
-                    weights: { a, b, c, d },
-                    results: this.currentCalculations,
-                    resistanceRange,
-                    resistanceStrength,
-                    volatility,
-                    volatilityPercent
-                });
-
-                // 更新历史记录列表
-                this.renderHistoryList();
-            }
-
-            // 保存到历史记录
-            saveToHistory(record) {
-                this.historyManager.addHistory(record);
             }
             
             updateWeightDisplay() {
@@ -965,14 +1933,17 @@
                     tab.addEventListener('click', () => {
                         const tabId = tab.getAttribute('data-tab');
                         
+                        // 移除所有标签的active类
                         document.querySelectorAll('.tab').forEach(t => {
                             t.classList.remove('active');
                         });
                         
+                        // 隐藏所有内容
                         document.querySelectorAll('.tab-content').forEach(content => {
                             content.classList.remove('active');
                         });
                         
+                        // 激活当前标签
                         tab.classList.add('active');
                         document.getElementById(tabId).classList.add('active');
                     });
@@ -986,6 +1957,24 @@
                         });
                         btn.classList.add('active');
                         this.chartManager.changeChartType(btn.dataset.chartType);
+                    });
+                });
+                
+                // 表格类型切换
+                document.querySelectorAll('.chart-btn[data-table-type]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const tableType = btn.dataset.tableType;
+                        
+                        document.querySelectorAll('.chart-btn[data-table-type]').forEach(b => {
+                            b.classList.remove('active');
+                        });
+                        btn.classList.add('active');
+                        
+                        document.querySelectorAll('.tab-content').forEach(content => {
+                            content.classList.remove('active');
+                        });
+                        
+                        document.getElementById(`${tableType}-table`).classList.add('active');
                     });
                 });
                 
@@ -1059,6 +2048,7 @@
                     this.hideModal('add-stock-modal');
                     this.showAlert('股票添加成功!', 'success');
                     
+                    // 重置表单
                     document.getElementById('add-stock-form').reset();
                 });
                 
@@ -1070,62 +2060,6 @@
                 
                 // 帮助按钮
                 document.getElementById("help-btn").addEventListener("click", () => this.showHelpModal());
-
-                // ========== 优化后的获取股票价格按钮事件 ==========
-                document.getElementById("fetch-price-btn").addEventListener("click", async () => {
-                    const code = document.getElementById("stock-code").value.trim();
-                    const btn = document.getElementById("fetch-price-btn");
-                    const originalText = btn.innerHTML;
-
-                    // 1. 前置校验
-                    if (!code) {
-                        this.showAlert('请输入股票代码', 'warning');
-                        return;
-                    }
-
-                    // 2. 显示加载状态
-                    btn.innerHTML = '<span class="loading"></span> 加载中...';
-                    btn.disabled = true;
-
-                    try {
-                        // 3. 调用优化后的API服务
-                        const priceData = await this.stockApiService.fetchStockPrice(code);
-
-                        // 4. 填充数据到表单
-                        document.getElementById("stock-name").value = priceData.name || '';
-                        document.getElementById("open-price").value = priceData.open || '';
-                        document.getElementById("high-price").value = priceData.high || '';
-                        document.getElementById("low-price").value = priceData.low || '';
-                        document.getElementById("close-price").value = priceData.close || '';
-
-                        // 5. 提示成功并自动计算
-                        this.showAlert(`成功获取 ${priceData.name || code} 的最新行情`, 'success');
-                        this.calculate(); // 触发支撑阻力计算
-
-                    } catch (error) {
-                        // 6. 错误提示
-                        this.showAlert(error.message, 'error');
-                    } finally {
-                        // 7. 恢复按钮状态（无论成功/失败都执行）
-                        btn.innerHTML = originalText;
-                        btn.disabled = false;
-                    }
-                });
-
-                // 清空历史记录按钮
-                document.getElementById("clear-history-btn").addEventListener("click", () => {
-                    if (confirm('确定要清空所有历史记录吗？此操作不可恢复')) {
-                        this.historyManager.clearHistory();
-                        this.renderHistoryList();
-                        this.showAlert('历史记录已清空', 'info');
-                    }
-                });
-
-                // 导出历史记录按钮
-                document.getElementById("export-history-btn").addEventListener("click", () => {
-                    this.historyManager.exportHistory();
-                    this.showAlert('历史记录导出成功', 'success');
-                });
                 
                 // 点击模态框外部关闭
                 document.querySelectorAll('.modal').forEach(modal => {
@@ -1136,95 +2070,22 @@
                     });
                 });
             }
-
-            // 渲染历史记录列表
-            renderHistoryList() {
-                const container = document.getElementById('history-list-container');
-                const history = this.historyManager.getAllHistory();
-                
-                if (history.length === 0) {
-                    container.innerHTML = '<div class="history-item" style="text-align: center; color: #999;">暂无历史分析记录</div>';
-                    return;
-                }
-
-                container.innerHTML = '';
-                history.forEach(record => {
-                    const date = new Date(record.timestamp);
-                    const formattedTime = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-                    
-                    const item = document.createElement('div');
-                    item.className = 'history-item';
-                    item.innerHTML = `
-                        <div class="history-info">
-                            <div style="font-weight: 500;">${record.stockName || '未知股票'} (${record.stockCode || '未知代码'})</div>
-                            <div style="font-size: 12px; color: #999; margin-top: 4px;">
-                                ${formattedTime} | 阻力区间: ${record.resistanceRange} | 波动率: ${record.volatilityPercent}
-                            </div>
-                        </div>
-                        <div class="history-actions">
-                            <button class="btn btn-secondary load-history-btn" data-id="${record.id}">
-                                <i class="fas fa-eye"></i> 加载
-                            </button>
-                            <button class="btn btn-secondary delete-history-btn" data-id="${record.id}">
-                                <i class="fas fa-trash"></i> 删除
-                            </button>
-                        </div>
-                    `;
-                    
-                    container.appendChild(item);
-                });
-
-                // 绑定加载历史记录事件
-                document.querySelectorAll('.load-history-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        const id = parseInt(e.target.closest('.load-history-btn').dataset.id);
-                        const record = this.historyManager.getHistoryById(id);
-                        if (record) {
-                            document.getElementById("stock-name").value = record.stockName || '';
-                            document.getElementById("stock-code").value = record.stockCode || '';
-                            document.getElementById("open-price").value = record.prices.open || '';
-                            document.getElementById("high-price").value = record.prices.high || '';
-                            document.getElementById("low-price").value = record.prices.low || '';
-                            document.getElementById("close-price").value = record.prices.close || '';
-                            document.getElementById("weight-a").value = record.weights.a || 1;
-                            document.getElementById("weight-b").value = record.weights.b || 1;
-                            document.getElementById("weight-c").value = record.weights.c || 1;
-                            document.getElementById("weight-d").value = record.weights.d || 1;
-                            
-                            this.updateWeightDisplay();
-                            this.calculate();
-                            
-                            document.querySelector('.tab[data-tab="calculator-tab"]').click();
-                            
-                            this.showAlert('历史记录加载成功', 'success');
-                        }
-                    });
-                });
-
-                // 绑定删除历史记录事件
-                document.querySelectorAll('.delete-history-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        const id = parseInt(e.target.closest('.delete-history-btn').dataset.id);
-                        if (confirm('确定要删除这条记录吗？')) {
-                            this.historyManager.deleteHistory(id);
-                            this.renderHistoryList();
-                            this.showAlert('记录已删除', 'info');
-                        }
-                    });
-                });
-            }
             
             showAddStockModal() {
+                // 重置表单
                 document.getElementById('add-stock-form').reset();
                 
+                // 设置默认值
                 document.getElementById('new-open-price').value = document.getElementById('open-price').value;
                 document.getElementById('new-high-price').value = document.getElementById('high-price').value;
                 document.getElementById('new-low-price').value = document.getElementById('low-price').value;
                 document.getElementById('new-close-price').value = document.getElementById('close-price').value;
                 
+                // 恢复模态框标题和提交按钮
                 document.querySelector('#add-stock-modal .modal-title').innerHTML = '<i class="fas fa-plus-circle"></i> 添加新股票';
                 document.querySelector('#add-stock-modal button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> 保存股票';
                 
+                // 显示模态框
                 document.getElementById('add-stock-modal').classList.add('active');
             }
             
@@ -1253,15 +2114,19 @@
                 const low = parseFloat(document.getElementById("low-price").value) || 0;
                 const close = parseFloat(document.getElementById("close-price").value) || 0;
                 
+                // 简单智能算法：根据价格波动调整权重
                 const range = high - low;
                 const volatility = range / close;
                 
+                // 高波动时更依赖标准方法和德马克方法
                 if (volatility > 0.05) {
-                    document.getElementById("weight-a").value = 1.5;
-                    document.getElementById("weight-b").value = 0.8;
-                    document.getElementById("weight-c").value = 1.2;
-                    document.getElementById("weight-d").value = 1.5;
-                } else {
+                    document.getElementById("weight-a").value = 1.5; // 标准方法
+                    document.getElementById("weight-b").value = 0.8; // 伍迪方法
+                    document.getElementById("weight-c").value = 1.2; // 包含开盘
+                    document.getElementById("weight-d").value = 1.5; // 德马克方法
+                } 
+                // 低波动时更依赖包含开盘的方法
+                else {
                     document.getElementById("weight-a").value = 1.0;
                     document.getElementById("weight-b").value = 0.8;
                     document.getElementById("weight-c").value = 1.5;
@@ -1304,6 +2169,7 @@
                         console.error('加载配置失败:', e);
                     }
                 } else {
+                    // 如果没有保存的配置，选择第一只股票
                     if (this.stockManager.stocks.length > 0) {
                         this.selectStock(this.stockManager.stocks[0].id);
                     }
@@ -1349,23 +2215,19 @@
             }
             
             showAlert(message, type) {
-                const existingAlert = document.querySelector('.alert');
+                // 移除现有的提示
+                const existingAlert = document.querySelector('.alert:not(.alert-info):not(.alert-warning)');
                 if (existingAlert) {
                     existingAlert.remove();
                 }
                 
                 const alert = document.createElement('div');
                 alert.className = `alert alert-${type}`;
-                
-                let icon = 'info-circle';
-                if (type === 'success') icon = 'check-circle';
-                else if (type === 'warning') icon = 'exclamation-circle';
-                else if (type === 'error') icon = 'times-circle';
-                
-                alert.innerHTML = `<i class="fas fa-${icon}"></i> ${message}`;
+                alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i> ${message}`;
                 
                 document.querySelector('.main-content').insertBefore(alert, document.querySelector('.main-content').firstChild);
                 
+                // 3秒后自动移除
                 setTimeout(() => {
                     if (alert.parentNode) {
                         alert.remove();
@@ -1391,71 +2253,30 @@
             
             setupKeyboardShortcuts() {
                 document.addEventListener('keydown', (e) => {
+                    // Ctrl+S 保存
                     if (e.ctrlKey && e.key === 's') {
                         e.preventDefault();
                         this.saveConfiguration();
                     }
                     
+                    // Ctrl+E 导出
                     if (e.ctrlKey && e.key === 'e') {
                         e.preventDefault();
                         this.exportData();
                     }
                     
+                    // Ctrl+F 聚焦搜索
                     if (e.ctrlKey && e.key === 'f') {
                         e.preventDefault();
                         document.getElementById('stock-search').focus();
                     }
                     
+                    // F1 帮助
                     if (e.key === 'F1') {
                         e.preventDefault();
                         this.showHelpModal();
                     }
                 });
-            }
-
-            // 渲染股票列表
-            renderStockList(searchText = '') {
-                const container = document.getElementById('stock-list-container');
-                container.innerHTML = '';
-                
-                const filteredStocks = this.stockManager.stocks.filter(stock => 
-                    stock.name.includes(searchText) || stock.code.includes(searchText)
-                );
-                
-                if (filteredStocks.length === 0) {
-                    container.innerHTML = '<div class="stock-item" style="text-align: center; color: #999;">暂无股票数据</div>';
-                    return;
-                }
-                
-                filteredStocks.forEach(stock => {
-                    const item = document.createElement('div');
-                    item.className = `stock-item ${stock.id === this.stockManager.currentStockId ? 'active' : ''}`;
-                    item.innerHTML = `${stock.name} (${stock.code})`;
-                    item.addEventListener('click', () => this.selectStock(stock.id));
-                    container.appendChild(item);
-                });
-            }
-
-            // 选择股票
-            selectStock(stockId) {
-                const stock = this.stockManager.getStockById(stockId);
-                if (!stock) return;
-                
-                this.stockManager.currentStockId = stockId;
-                document.getElementById('stock-name').value = stock.name;
-                document.getElementById('stock-code').value = stock.code;
-                document.getElementById('open-price').value = stock.open;
-                document.getElementById('high-price').value = stock.high;
-                document.getElementById('low-price').value = stock.low;
-                document.getElementById('close-price').value = stock.close;
-                document.getElementById('weight-a').value = stock.a;
-                document.getElementById('weight-b').value = stock.b;
-                document.getElementById('weight-c').value = stock.c;
-                document.getElementById('weight-d').value = stock.d;
-                
-                this.updateWeightDisplay();
-                this.calculate();
-                this.renderStockList();
             }
         }
         
